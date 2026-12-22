@@ -15,3 +15,7 @@ export function toast(stage: HTMLElement, message: string): void {
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => node.classList.remove("is-on"), 3000);
 }
+
+export function clockTime(at: number): string {
+  return new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}

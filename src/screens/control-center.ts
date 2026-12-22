@@ -3,7 +3,7 @@ import { nearest } from "../engine/nearest";
 import { load } from "../engine/store";
 import { logoCard, text } from "../live/parts";
 import type { Channel, Key, Platform } from "../platform/types";
-import { el } from "../ui/dom";
+import { clockTime, el } from "../ui/dom";
 import { glassPane, type GlassPane } from "../ui/glass-pane";
 import { setSymbol, type SymbolName } from "../ui/symbols";
 import { stepVolume, volumeMeter } from "../ui/volume-hud";
@@ -243,8 +243,8 @@ export function controlCenter(
       );
   }
 
-  const sleep = fill.pill("timer", "Sleep Timer", () => openSheet());
-  const showTimer = () => (actions.sleepAt() ? say(sleep, "Sleeps at", clockTime(actions.sleepAt())) : say(sleep, "Sleep Timer"));
+  const sleep = fill.pill("timer", "Screen\u00a0Off", () => openSheet());
+  const showTimer = () => say(sleep, "Screen\u00a0Off", actions.sleepAt() ? "at " + clockTime(actions.sleepAt()) : "Timer");
   const height = HEAD + (SLEEP.length + 1) * OPTION + 14;
   const pane = piece("control-sheet", { x: LEFT, y: TOP, width: WIDE, height }, 44, 0, root);
   pane.parentElement!.classList.add("is-sheet");
@@ -257,7 +257,7 @@ export function controlCenter(
     const options = SLEEP.map((minutes) => ({ name: minutes < 60 ? `${minutes} minutes` : minutes === 60 ? "1 hour" : `${minutes / 60} hours`, press: set(minutes) }));
     options.push(actions.sleepAt() ? { name: "Cancel Timer", press: set() } : { name: "Cancel", press: closeSheet });
     pane.innerHTML = "";
-    text("sheet-title", "Sleep Timer", pane);
+    text("sheet-title", "Screen Off Timer", pane);
     sheet = { opener: index, index: 0, options: options.map(({ name, press }) => ({ node: text("sheet-option", name, pane), press })) };
     root.classList.add("is-asking");
     pick(0);
@@ -373,8 +373,4 @@ export function controlCenter(
       }
     },
   };
-}
-
-function clockTime(at: number): string {
-  return new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
