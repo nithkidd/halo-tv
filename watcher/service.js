@@ -14,12 +14,15 @@ var EVERY_MS = 700;
 var AWAY_LOOKS = 2; // looks in a row without anything we know, before acting
 var AGAIN_MS = 8000; // leaving Halo again this soon after it came back is meant
 var OPENING_MS = 25000; // the slowest app is on screen by then
+var ARRIVING_MS = 12000; // the longest Halo may take to appear
 var ASLEEP_MS = 8000; // the TV was off if we could not look for this long
 
 /** Decides what to do; knows nothing of the TV, so that it can be tested. */
 function createWatch(now) {
   var front = "free"; // "halo", "free" (leave alone) or the id of the app opened from Halo
   var seen = false; // that app has been on screen
+  var covered = false; // Halo has gone from the screen since that app was asked for
+  var arriving = false; // Halo was asked for and has not appeared yet
   var openedAt = 0;
   var returnedAt = -Infinity;
   var lastLook = now;
@@ -29,6 +32,8 @@ function createWatch(now) {
     front = id;
     openedAt = at;
     seen = isSeen;
+    covered = false;
+    arriving = false;
     away = 0;
   }
 
@@ -38,7 +43,7 @@ function createWatch(now) {
     /** Another app turned out to be on screen. */
     found: function (id, at) { follow(id, at, true); },
     /** The TV was asked to show Halo. */
-    returned: function (at) { follow("halo", at, true); returnedAt = at; },
+    returned: function (at) { follow("halo", at, true); arriving = true; returnedAt = at; },
     /**
      * `halo` and `app` say whether they are on screen: true, false, "unknown" (the TV
      * gives no answer about this app) or undefined (it did not answer this time).
@@ -47,16 +52,26 @@ function createWatch(now) {
     look: function (at, halo, app) {
       var woke = at - lastLook > ASLEEP_MS;
       lastLook = at;
-      if (halo === true) { if (front !== "halo") follow("halo", at, true); away = 0; return; }
+      if (halo === true) {
+        // An app needs a few seconds to cover Halo; until then nothing has changed.
+        if (front !== "halo" && front !== "free" && !seen && !covered && at - openedAt < OPENING_MS) return;
+        if (arriving) returnedAt = at;
+        follow("halo", at, true);
+        return;
+      }
       if (halo === undefined) { if (woke) follow("halo", at, true); return; }
       if (woke) { follow("halo", at, true); returnedAt = -Infinity; }
+      covered = true;
       if (front === "free") return;
       if (front !== "halo") {
         if (app === "unknown") { front = "free"; return; }
         if (app === undefined) return;
         if (app === true) { seen = true; away = 0; return; }
         if (!seen) { if (at - openedAt > OPENING_MS) front = "free"; return; }
-      } else if (at - returnedAt < 1500) return; // Halo is still on its way
+      } else if (arriving) {
+        if (at - returnedAt > ARRIVING_MS) front = "free";
+        return;
+      }
       away++;
       if (away < AWAY_LOOKS) return;
       away = 0;
@@ -79,7 +94,32 @@ function note(what) {
   if (events.length > 200) events.shift();
 }
 
+/** YouTube never says it is visible, but the TV tells phones that want to cast whether it runs. */
+var CAST = { "111299001912": "YouTube", "9Ur5IzDKqV.TizenYouTube": "YouTube" };
+var lastState = {};
+
 function visible(id, done) {
+  if (!CAST[id]) return ask(id, done);
+  ask(id, function (yes) {
+    if (yes === true) return done(true);
+    var answered = false;
+    function finish(value) { if (!answered) { answered = true; done(value); } }
+    var request = http.get({ host: "127.0.0.1", port: 8080, path: "/ws/apps/" + CAST[id] }, function (reply) {
+      var body = "";
+      reply.on("data", function (part) { body += part; });
+      reply.on("end", function () {
+        var state = (/<state>(\w+)/.exec(body) || [])[1] || "none";
+        if (state !== lastState[id]) note(CAST[id] + " is " + state);
+        lastState[id] = state;
+        finish(state === "running" ? true : yes);
+      });
+    });
+    request.setTimeout(1500, function () { request.abort(); });
+    request.on("error", function () { finish(undefined); });
+  });
+}
+
+function ask(id, done) {
   var answered = false;
   function answer(value) { if (!answered) { answered = true; done(value); } }
   var request = http.get({ host: "127.0.0.1", port: 8001, path: "/api/v2/applications/" + id }, function (reply) {

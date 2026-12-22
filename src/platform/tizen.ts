@@ -43,6 +43,9 @@ export function tizenPlatform(tizen: TizenApi): Platform {
       console.warn("The watcher was not told", e); // Halo works without it
     }
   };
+  let ids: string[] = [];
+  const tellApps = () => void (ids.length && !document.hidden && tellWatcher("apps", ids));
+  document.addEventListener("visibilitychange", tellApps); // it may have been restarted meanwhile
   return {
     name: "tizen",
     apps(show) {
@@ -51,7 +54,8 @@ export function tizenPlatform(tizen: TizenApi): Platform {
       const saved = load("apps", []);
       const present = (list: TizenApp[]) => {
         show([liveTv].concat(list.map(toAppInfo)));
-        if (list.length) tellWatcher("apps", list.map((a) => a.id));
+        ids = list.map((a) => a.id);
+        tellApps();
       };
       present(saved);
       const self = tizen.application.getCurrentApplication().appInfo.id;

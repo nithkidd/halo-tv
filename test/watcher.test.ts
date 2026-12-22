@@ -48,6 +48,7 @@ test("leaving an app opened from Halo brings Halo back, but not while it starts"
   const t = tv();
   t.look(3, true);
   t.open("netflix");
+  assert.equal(t.look(8, true, false), false); // Halo is still showing
   assert.equal(t.look(20, false, false), false);
   assert.equal(t.look(200, false, true), false);
   assert.equal(t.look(4, false, false), true);
@@ -80,4 +81,21 @@ test("Halo comes forward when the TV is turned on, whatever was there before", (
 
 test("nothing happens before Halo was opened once", () => {
   assert.equal(tv().look(100, false), false);
+});
+
+test("a slow return is not mistaken for pressing Home again", () => {
+  const t = tv();
+  t.look(3, true);
+  assert.equal(t.look(4, false), true);
+  assert.equal(t.look(12, false), false); // still on its way
+  t.look(30, true);
+  assert.equal(t.look(4, false), true);
+});
+
+test("an app that never opened does not keep Halo from coming back later", () => {
+  const t = tv();
+  t.look(3, true);
+  t.open("netflix");
+  t.look(80, true, false);
+  assert.equal(t.look(4, false), true);
 });
