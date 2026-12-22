@@ -245,14 +245,14 @@ function pretendTv() {
   window.tizen = {
     application: {
       getCurrentApplication: () => ({ appInfo: { id: "HaloTvHome.Halo" } }),
-      getAppsInfo: (ok) => setTimeout(ok, 2500, [app("org.tizen.factory", "factory"), app("org.tizen.netflix-app", "Netflix"), app("9Ur5IzDKqV.TizenYouTube", "YouTube"), app("IkWsFHtOY9.Stremio", "Stremio")]),
+      getAppsInfo: (ok) => setTimeout(ok, 2500, [app("org.tizen.factory", "factory"), app("org.tizen.netflix-app", "Netflix"), app("9Ur5IzDKqV.TizenYouTube", "YouTube"), app("com.samsung.tv.coba.setting", "Setting"), app("IkWsFHtOY9.Stremio", "Stremio")]),
       launch: (id, ok) => later(ok, calls.push("launch " + id)),
       launchAppControl: (request, id, ok) => later(ok, (window.told = window.told || []).push(`${id} ${request.data[0].key} ${request.data[0].value}`)),
     },
     ApplicationControl: function (operation, uri, mime, category, data) { this.data = data; },
     ApplicationControlData: function (key, value) { this.key = key; this.value = value; },
     tvaudiocontrol: { getVolume: () => 10, setVolume() {}, isMute: () => false, setMute() {}, setVolumeChangeListener() {} },
-    systeminfo: { getPropertyValue: (name, ok) => later(ok, sources) },
+    systeminfo: { getPropertyValue: (name, ok) => later(ok, name === "BUILD" ? { model: "UA43BU8100" } : sources) },
     tvinputdevice: { registerKeyBatch: (names, ok) => later(ok), unregisterKeyBatch() {} },
     tvwindow: {
       show: (ok, fail, rect) => later(ok, calls.push("show " + rect.join(" "))),
@@ -294,7 +294,7 @@ async function walkPretendTv() {
   const banner = () => page.$eval(".banner:not(.is-info)", (n) => [n.querySelector(".banner-channel").textContent, n.querySelector(".banner-title").textContent]);
   check("before the TV lists its apps", await page.$$eval(".tile", (n) => n.length), 2);
   await page.waitForFunction(() => document.querySelectorAll(".tile").length > 2);
-  check("apps", await labels(), "Live TV,YouTube,Netflix,Stremio,Inputs");
+  check("apps", await labels(), "Live TV,YouTube,Netflix,Settings,Stremio,Inputs");
 
   await press("Enter");
   await page.waitForSelector(".live.is-on .banner.is-on");
@@ -346,7 +346,7 @@ async function walkPretendTv() {
   await wait(900);
   check("picture closes", await last(), "hide");
   // One device is plugged in: straight to it, with nothing in front of its picture.
-  await press("ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "Enter");
+  await press("ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "Enter");
   await wait(700);
   check("shows HDMI", await last(), "source HDMI2");
   check("no choices with one device", await page.evaluate(() => !document.querySelector(".is-on.is-lost")), true);
@@ -377,11 +377,111 @@ async function walkPretendTv() {
 
   await page.reload();
   await page.waitForSelector(".tile.is-focused");
-  check("apps at once the next time", await labels(), "Live TV,YouTube,Netflix,Stremio,Inputs");
+  check("apps at once the next time", await labels(), "Live TV,YouTube,Netflix,Settings,Stremio,Inputs");
+
+  // Settings, on a TV with 81 channels without names.
+  const row = () => page.$eval(".menu-row.is-focused", (n) => n.textContent);
+  await press("ArrowRight", "ArrowRight", "ArrowRight", "Enter");
+  await page.waitForSelector(".settings.is-on");
+  await press("ArrowDown", "ArrowDown", "Enter");
+  await wait(200);
+  await press("Enter", "4", "4", "Enter");
+  check("typed row", await row(), "44Channel 44Channel 44");
+  check("only the rows on screen exist", (await page.$$(".menu-row")).length <= 11, true);
+  await press("Enter", "Enter", "ArrowDown");
+  await press("1", "2", "Enter", "Enter");
+  check("moved to 12", await row(), "12Channel 12Channel 12");
+  check("says so", await page.$eval(".toast", (n) => n.textContent), "Channel 44 is now channel 12");
+  await shot("30-tv-settings-channels");
+  await press("Backspace", "Backspace", "ArrowDown", "Enter");
+  check("TV settings", await last(), "launch com.samsung.tv.coba.setting");
+  await press("ArrowDown", "Enter");
+  await wait(200);
+  check("about", await page.$$eval(".menu-row", (n) => n.map((r) => r.textContent).join()), "TVUA43BU8100");
+  await press("Backspace", "Backspace");
+  await wait(900);
+  check("Settings close", await page.$eval(".settings", (n) => n.classList.contains("is-on")), false);
+  await press("Backspace", "Enter");
+  await page.waitForSelector(".live.is-on .banner.is-on");
+  await press("1", "2", "Enter");
+  await wait(500);
+  check("12 now tunes to what was 44", await last(), "tune 44");
+  await press("PageUp");
+  await wait(500);
+  check("then what was 12", await last(), "tune 12");
+}
+
+async function walkSettings() {
+  const { page, press, expect, shot } = await openPreview();
+  const check = (what, got, want) => String(got) !== String(want) && errors.push(`Settings: ${what}: expected ${want}, got ${got}`);
+  const row = () => page.$eval(".menu-row.is-focused", (n) => n.textContent);
+  const title = () => page.$eval(".settings-title", (n) => n.textContent);
+  const saved = (key) => page.evaluate((k) => localStorage.getItem("halo." + k), key);
+  const stage = (name) => page.$eval("#stage", (n, c) => n.classList.contains(c), name);
+  const hold = async () => {
+    await page.keyboard.down("Enter");
+    await wait(700);
+    await page.keyboard.up("Enter");
+  };
+  await press("ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "Enter");
+  await page.waitForSelector(".settings.is-on");
+  check("opens", await title(), "Settings");
+  await shot("22-settings");
+
+  await press("Enter");
+  await shot("23-settings-appearance");
+  await press("Enter", "ArrowDown", "ArrowDown", "ArrowDown", "Enter");
+  await shot("24-settings-wallpaper");
+  check("wallpaper", await saved("wallpaper"), '"Forest"');
+  check("tick", await row(), "Forest✓");
+  await press("Backspace", "ArrowDown", "Enter");
+  check("transparency", [await row(), await stage("is-solid")], "Reduce TransparencyOn,true");
+  await press("Enter", "ArrowDown", "Enter");
+  check("motion", [await row(), await stage("is-solid"), await stage("is-calm")], "Reduce MotionOn,false,true");
+  await press("Enter", "Backspace");
+
+  await press("ArrowDown", "Enter", "ArrowDown", "Enter");
+  check("Halo's own screens cannot be hidden", await page.$$eval(".menu-row", (n) => n.filter((r) => /^(Settings|Live TV|Inputs)/.test(r.textContent)).length), 0);
+  await press("Enter");
+  check("hides an app", await row(), "YouTubeHidden");
+  await shot("25-settings-apps");
+  await press("Backspace", "Backspace");
+
+  await press("ArrowDown", "Enter");
+  await wait(100);
+  await press("Enter");
+  await shot("26-settings-channels");
+  await hold();
+  await press("ArrowDown", "ArrowDown");
+  await shot("27-settings-move");
+  await press("Backspace");
+  check("Back leaves it", await row(), "1CTN");
+  await hold();
+  await press("ArrowDown", "ArrowDown", "Enter");
+  check("moves a channel", await row(), "3CTN");
+  await press("Enter", "ArrowDown", "Enter");
+  check("favourite", await saved("favourites"), '["ctn"]');
+  await shot("28-settings-channel");
+  await press("ArrowDown", "Enter", "ArrowDown", "Enter");
+  await shot("29-settings-rename");
+  check("Cancel comes first", await row(), "Cancel");
+  await press("Enter", "Backspace", "Backspace", "Backspace", "ArrowDown", "Enter", "ArrowDown", "Enter", "ArrowUp", "Enter");
+  check("order reset", await row(), "1CTN★");
+
+  await press("Backspace", "Backspace", "Backspace");
+  await wait(900);
+  await expect("Settings");
+  const off = await page.evaluate(() => {
+    const [a, b] = [".launch", ".tile.is-focused .tile-face"].map((s) => document.querySelector(s).getBoundingClientRect());
+    return Math.round(Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top)));
+  });
+  check("closes onto its tile, which has moved", off, 0);
+  check("YouTube is gone from Home", await page.$$eval(".tile-label", (n) => n.some((t) => t.textContent === "YouTube")), false);
+  await shot("31-home-forest");
 }
 
 try {
-  await Promise.all([walkHome(), walkLiveTv(), walkPretendTv()]);
+  await Promise.all([walkHome(), walkLiveTv(), walkPretendTv(), walkSettings()]);
 } finally {
   await browser.close();
 }

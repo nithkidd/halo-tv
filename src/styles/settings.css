@@ -1,0 +1,66 @@
+/* Settings: a picture and an explanation on the left, the list on the right. */
+.settings {
+  z-index: 1;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  will-change: opacity;
+  transition: opacity 0.2s, visibility 0s 0.2s;
+}
+.settings.is-on { opacity: 1; visibility: visible; transition: opacity 0.2s; }
+.settings > canvas { width: 1920px; height: 1080px; }
+.settings-title {
+  position: absolute;
+  top: 56px;
+  width: 100%;
+  font: 600 57px/72px var(--font);
+  letter-spacing: -0.5px;
+  text-align: center;
+}
+.settings-picture {
+  position: absolute;
+  left: 180px;
+  top: 330px;
+  width: 560px;
+  height: 336px;
+  border-radius: 56px;
+  overflow: hidden;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.35);
+}
+.settings-picture > canvas { display: block; width: 100%; height: 100%; }
+.settings-picture .logo-card { width: 100%; height: 100%; border-radius: 0; }
+.settings-picture .logo-name { font: 600 54px/64px var(--font); }
+.settings-picture .tile-glyph b { font-size: 150px; }
+.settings-note { position: absolute; left: 160px; top: 706px; width: 600px; text-align: center; }
+
+.menu { position: absolute; left: 920px; top: 172px; width: 840px; height: 824px; overflow: hidden; }
+.menu-rows { will-change: transform; transition: transform var(--slide); }
+.menu-row {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 80px;
+  margin-top: 4px;
+  padding: 0 32px;
+  border-radius: 40px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.menu-row.is-focused { background: #fff; color: #111; }
+.menu-row.is-focused .dimmed { color: rgba(0, 0, 0, 0.55); }
+.is-holding .menu-row { transition: transform 0.2s; }
+.is-holding .menu-row:not(.is-focused) { opacity: 0.55; }
+.menu-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-value { flex: none; max-width: 400px; margin-left: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-more { flex: none; margin-left: 18px; font-size: 40px; line-height: 40px; }
+.menu-number { flex: none; width: 58px; font-feature-settings: "tnum"; }
+.menu-row .logo-card { width: 94px; height: 56px; margin-right: 26px; border-radius: 14px; }
+.menu-row .logo-name { padding: 0 6px; font-size: 13px; line-height: 15px; }
+
+/* Reduce Transparency and Reduce Motion */
+.is-solid .glass { background: #343a52; }
+.is-solid .glass canvas { display: none; }
+.is-solid .video-glass { background: #2b2e39; }
+.is-calm * { transition-property: opacity, visibility !important; }

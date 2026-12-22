@@ -188,6 +188,7 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
         throw e;
       }
       if (!open) return; // Back was pressed meanwhile
+      live.favourites = load("favourites", []); // Settings may have changed them
       live.current = live.channels.find((c) => c.id === target) || live.current;
       tune(live.current, 0); // the picture needs most of a second, so before anything else
       clearTimeout(coverTimer);

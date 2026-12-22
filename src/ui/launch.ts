@@ -17,7 +17,8 @@ export interface LaunchView {
   prepare(app: AppInfo, from: Corner): void;
   /** Grows the tile until it fills the screen. */
   open(app: AppInfo, from: Corner): void;
-  close(): void;
+  /** `to` is where the tile rests, if it has moved since. */
+  close(to?: Corner): void;
 }
 
 export function launchView(stage: HTMLElement): LaunchView {
@@ -25,10 +26,14 @@ export function launchView(stage: HTMLElement): LaunchView {
   let shown: AppInfo | undefined;
   let onTile = "";
 
+  function over(corner: Corner): string {
+    const x = corner.x - (WIDTH - TILE.width) / 2;
+    const y = corner.y - (HEIGHT - TILE.height) / 2;
+    return `translate3d(${x}px, ${y}px, 0) scale(${WIDTH / 1920}, ${HEIGHT / 1080})`;
+  }
+
   function prepare(app: AppInfo, from: Corner): void {
-    const x = from.x - (WIDTH - TILE.width) / 2;
-    const y = from.y - (HEIGHT - TILE.height) / 2;
-    onTile = `translate3d(${x}px, ${y}px, 0) scale(${WIDTH / 1920}, ${HEIGHT / 1080})`;
+    onTile = over(from);
     node.style.transition = "none";
     node.style.transform = onTile;
     if (app !== shown) {
@@ -54,7 +59,8 @@ export function launchView(stage: HTMLElement): LaunchView {
       node.classList.add("is-open");
       node.style.transform = "translate3d(0, 0, 0) scale(1, 1)";
     },
-    close() {
+    close(to) {
+      if (to) onTile = over(to);
       node.classList.remove("is-open");
       node.style.transform = onTile;
     },

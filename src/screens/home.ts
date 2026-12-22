@@ -12,6 +12,7 @@ import { controlCenter } from "./control-center";
 import { mountInputs } from "./inputs";
 import type { Inside } from "./inside";
 import { mountLiveTv } from "./live-tv";
+import { mountSettings } from "./settings";
 
 const COLUMN = 300; // 260 px tile + 40 px gap
 const DOCK: Rect = { x: 40, y: 782, width: 1840, height: 230 };
@@ -30,10 +31,14 @@ export interface Home {
 
 export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[]): Home {
   // --- Backdrop
-  const wallpaper = drawWallpaper();
-  const soft = dimmed(blurred(wallpaper, 44, 1.2, 0.25));
-  wallpaper.className = "layer";
-  soft.className = "layer wallpaper-soft";
+  const paint = () => {
+    const sharp = drawWallpaper(load("wallpaper", ""));
+    const soft = dimmed(blurred(sharp, 44, 1.2, 0.25));
+    sharp.className = "layer";
+    soft.className = "layer wallpaper-soft";
+    return { sharp, soft };
+  };
+  let { sharp: wallpaper, soft } = paint();
   stage.append(wallpaper);
   const blooms = [new Image(), new Image()];
   blooms.forEach((n) => {
@@ -55,23 +60,45 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   const scroller = el("layer scroll", stage);
   const shelf = el("layer shelf", scroller);
   scroller.append(dock.node);
-  let tiles: Tile[] = applyOrder(apps, load("order", [])).map(createTile);
+  const shown = () => {
+    const hidden = load("hidden", []);
+    return apps.filter((a) => hidden.indexOf(a.id) < 0);
+  };
+  let tiles: Tile[] = applyOrder(shown(), load("order", [])).map(createTile);
   tiles.forEach((t) => scroller.append(t.node));
   stage.append(clock.node);
   const launcher = launchView(stage);
   const inside: Inside[] = [];
   if (platform.tuner) inside.push(mountLiveTv(stage, platform.tuner, () => launcher.close()));
   if (platform.inputs) inside.push(mountInputs(stage, platform.inputs, () => launcher.close()));
+  inside.push(
+    mountSettings(
+      stage,
+      platform,
+      {
+        apps: () => apps,
+        canHide: (app) => app.id !== platform.settingsId && !inside.some((s) => s.appId === app.id),
+        arranged: () => arrangeTiles(load("order", [])),
+        arrange: () => setEditing(true),
+        look,
+        backdrop: (into) => into.getContext("2d")?.drawImage(soft, 0, 0, into.width, into.height),
+      },
+      () => {
+        const tile = tiles[focused];
+        launcher.close(tile && corner(tile)); // hiding apps may have moved it
+      },
+    ),
+  );
   const opened = () => inside.find((s) => s.isOpen());
 
-  const has = (name: string) => apps.some((a) => a.name === name);
+  const has = (id: string) => apps.some((a) => a.id === id);
   const control = controlCenter(
     stage,
     clear,
     platform,
     {
       inputs: platform.inputs && (() => openTile((a) => a.id === platform.inputs?.appId)),
-      settings: has("Settings") ? () => openTile((a) => a.name === "Settings") : undefined,
+      settings: has(platform.settingsId) ? () => openTile((a) => a.id === platform.settingsId) : undefined,
       arrange: () => setEditing(true),
       channel: (id) => openTile((a) => a.id === platform.tuner?.appId, id),
     },
@@ -81,6 +108,26 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     },
   );
   release(clear.sharp, clear.frosted, dim.sharp, dim.frosted);
+
+  let hung = load("wallpaper", "");
+  /** Applies the wallpaper, glass and motion chosen in Settings. */
+  function look(): void {
+    stage.classList.toggle("is-solid", load("solid", false));
+    stage.classList.toggle("is-calm", load("calm", false));
+    if (load("wallpaper", "") === hung) return;
+    hung = load("wallpaper", "");
+    const next = paint();
+    stage.replaceChild(next.sharp, wallpaper);
+    stage.replaceChild(next.soft, soft);
+    release(wallpaper, soft);
+    ({ sharp: wallpaper, soft } = next);
+    const [bright, dark] = [makeBackdrop(wallpaper), makeBackdrop(soft)];
+    dock.bake(bright, dark);
+    clock.bake(bright);
+    control.bake(bright);
+    release(bright.sharp, bright.frosted, dark.sharp, dark.frosted);
+  }
+  look();
 
   const hud = platform.volume && volumeHud(stage, platform.volume);
 
@@ -194,6 +241,18 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     focus(next);
   }
 
+  /** Shows the apps that belong on Home, leaving the tiles that stay as they are. */
+  function arrangeTiles(order: string[]): void {
+    const held = tiles[focused];
+    const old = tiles;
+    tiles = applyOrder(shown(), order).map((app) => old.find((t) => t.app.id === app.id) || createTile(app));
+    old.forEach((t) => tiles.indexOf(t) < 0 && t.node.remove());
+    tiles.forEach((t) => old.indexOf(t) < 0 && scroller.append(t.node));
+    layout();
+    focused = held ? Math.max(0, tiles.indexOf(held)) : 0;
+    focus(focused);
+  }
+
   layout();
   focus(0);
   platform.onKey(onKey);
@@ -206,15 +265,8 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
 
   return {
     setApps(next) {
-      const held = tiles[focused];
-      const order = editing ? tiles.map((t) => t.app.id) : load("order", []);
-      const old = tiles;
-      tiles = applyOrder(next, order).map((app) => old.find((t) => t.app.id === app.id) || createTile(app));
-      old.forEach((t) => tiles.indexOf(t) < 0 && t.node.remove());
-      tiles.forEach((t) => old.indexOf(t) < 0 && scroller.append(t.node));
-      layout();
-      focused = held ? Math.max(0, tiles.indexOf(held)) : 0;
-      focus(focused);
+      apps = next;
+      arrangeTiles(editing ? tiles.map((t) => t.app.id) : load("order", []));
     },
   };
 }
