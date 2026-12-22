@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Halo Probe</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      /* Transparent, so the antenna picture behind the page can be seen. */
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent; color: #fff; font: 500 25px/34px sans-serif; }
+      #left { position: absolute; top: 0; left: 0; width: 1200px; height: 1080px; padding: 60px 40px 0 80px; background: #14161f; }
+      #below { position: absolute; top: 460px; left: 1200px; width: 720px; height: 620px; background: #14161f; }
+      #above { position: absolute; top: 0; left: 1200px; width: 720px; height: 60px; background: #14161f; }
+      #edge { position: absolute; top: 60px; left: 1840px; width: 80px; height: 400px; background: #14161f; }
+      h1 { font-size: 48px; line-height: 64px; margin-bottom: 20px; }
+      .row { display: flex; margin-bottom: 8px; }
+      .row b { flex: none; width: 330px; }
+      .row span { overflow: hidden; max-height: 68px; }
+      .ok b { color: #5fe08a; }
+      .fail b { color: #ff7a7a; }
+      #note { position: absolute; left: 1200px; top: 480px; width: 640px; color: #b9bdcc; }
+      #glass { position: absolute; left: 1220px; top: 760px; border-radius: 40px; will-change: transform; }
+    </style>
+  </head>
+  <body>
+    <div id="left"><h1>Halo Probe</h1><div id="rows"></div></div>
+    <div id="above"></div><div id="edge"></div><div id="below"></div>
+    <div id="note">Your antenna channel should be playing in the box above.<br />Nothing on the TV is changed. Press Back to leave.</div>
+    <canvas id="glass" width="500" height="180"></canvas>
+    <script src="probe.js"></script>
+  </body>
+</html>
