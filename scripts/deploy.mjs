@@ -46,6 +46,6 @@ const result = runTizen("install", "-n", "Halo.wgt", "-s", tv, "--", out);
 if (!/successfully installed/.test(result)) fail(result);
 
 const opened = run(sdb, ["-s", tv, "shell", "0", debug ? "debug" : "was_execute", APP]);
-if (!/success/.test(opened)) fail(opened);
+if (!/successfully launched|\] (launched|resumed)/.test(opened)) fail(opened);
 console.log(`Halo is on the TV (${tv})`);
 if (debug) console.log(opened.trim());
