@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, initial-scale=1, viewport-fit=cover" />
+    <title>Halo</title>
+    <link rel="stylesheet" href="styles/tokens.css" />
+    <link rel="stylesheet" href="styles/base.css" />
+  </head>
+  <body>
+    <!--
+      #stage is a fixed 1920x1080 canvas. On a real TV the viewport is already
+      1920x1080; in the laptop preview it is scaled to fit the window (see base.css).
+      Everything Halo draws lives inside #stage.
+    -->
+    <div id="stage" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
