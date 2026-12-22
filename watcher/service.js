@@ -94,6 +94,17 @@ function note(what) {
   if (events.length > 200) events.shift();
 }
 
+/** The TV's address on the home network, the only one at which it answers about casting. */
+function address() {
+  var all = require("os").networkInterfaces();
+  for (var name in all) {
+    for (var i = 0; i < all[name].length; i++) {
+      if (all[name][i].family === "IPv4" && !all[name][i].internal) return all[name][i].address;
+    }
+  }
+  return "127.0.0.1";
+}
+
 /** YouTube never says it is visible, but the TV tells phones that want to cast whether it runs. */
 var CAST = { "111299001912": "YouTube", "9Ur5IzDKqV.TizenYouTube": "YouTube" };
 var lastState = {};
@@ -104,7 +115,7 @@ function visible(id, done) {
     if (yes === true) return done(true);
     var answered = false;
     function finish(value) { if (!answered) { answered = true; done(value); } }
-    var request = http.get({ host: "127.0.0.1", port: 8080, path: "/ws/apps/" + CAST[id] }, function (reply) {
+    var request = http.get({ host: address(), port: 8080, path: "/ws/apps/" + CAST[id] }, function (reply) {
       var body = "";
       reply.on("data", function (part) { body += part; });
       reply.on("end", function () {
