@@ -7,6 +7,8 @@ interface TizenChannel {
   major: number;
   minor: number;
   channelName: string;
+  /** Physical channel: where on the cable the station is, whatever number the TV gave it. */
+  ptc?: number;
 }
 type Fail = (e: Error) => void;
 
@@ -33,7 +35,7 @@ export function tizenTuner(tv: TunerApi, appId: string): Tuner {
     channels: () =>
       new Promise((resolve, reject) => {
         const done = (list: TizenChannel[]) =>
-          resolve(list.map((c) => named(idOf(c), c.channelName)).sort((a, b) => a.number - b.number));
+          resolve(named(list.map((c) => ({ id: idOf(c), major: c.major, ptc: c.ptc, sent: c.channelName }))).sort((a, b) => a.number - b.number));
         tv.tvchannel.getChannelList(done, reject, "ALL", 0, MOST);
       }),
     // The cable's channels are analogue, which carry no programme information.

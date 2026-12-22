@@ -11,6 +11,8 @@ keep a copy of `drawn/` somewhere safe.
   channel list does the same on the TV.
 - `my-order.json` renumbers channels: `[61, 49]` makes the station on 61 number 1 and the
   one on 49 number 2. `my-channels.json` keeps using the station's own numbers.
+- `my-physical.json` gives those numbers' physical channels (`ptc` in Tizen's channel list):
+  `{"61": 7795}`. With it, another TV on the same cable shows the same names and order.
 - `drawn/<name>.svg` holds hand-drawn icons. They win over downloads. Each is a
   450x270 SVG with `data-top` and `data-bottom` for the background colours.
 

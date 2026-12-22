@@ -1,3 +1,4 @@
+import { stations } from "../engine/stations";
 import { load, save } from "../engine/store";
 import list from "./channels.json";
 import type { Channel } from "./types";
@@ -7,23 +8,28 @@ declare const __LOGOS__: Record<string, string>;
 declare const __MY_CHANNELS__: Record<string, string>;
 /** The antenna's or cable's own numbers in the order to show them; from my-order.json. */
 declare const __MY_ORDER__: number[];
+/** Those numbers' physical channels, to know the stations on another TV; from my-physical.json. */
+declare const __MY_PHYSICAL__: Record<string, number>;
 
 /** Channels Halo knows by name. They have no number until one is given that name. */
 export const known: Channel[] = list.map((c) => ({ id: c.id, name: c.name, color: c.color, card: c.card, about: c.about, number: 0, logo: __LOGOS__[c.id] }));
 
 /** Analogue stations send no name, so it comes from the owner, or is just the number. */
-export function named(id: string, sent = ""): Channel {
-  sentNames[id] = sent;
-  return withName(id, load("names", {})[id] || firstName(id));
+export function named(list: { id: string; major: number; ptc?: number; sent: string }[]): Channel[] {
+  const numbers = stations(list, __MY_PHYSICAL__);
+  return list.map(({ id, sent }, i) => {
+    sentNames[id] = sent;
+    sentOn[id] = numbers[i]!;
+    return withName(id, load("names", {})[id] || firstName(id));
+  });
 }
 const sentNames: Record<string, string> = {};
-
-/** Ids start with the number the station is sent on. */
-const sentOn = (id: string) => parseInt(id, 10);
-const firstName = (id: string) => __MY_CHANNELS__[sentOn(id)];
+/** Channel id to the station's number in the owner's lists. */
+const sentOn: Record<string, number> = {};
+const firstName = (id: string) => __MY_CHANNELS__[sentOn[id]!];
 
 function withName(id: string, nameId?: string): Channel {
-  const number = __MY_ORDER__.indexOf(sentOn(id)) + 1 || sentOn(id);
+  const number = __MY_ORDER__.indexOf(sentOn[id]!) + 1 || sentOn[id]!;
   const match = known.find((k) => k.id === nameId);
   return { id, number, name: sentNames[id] || `Channel ${number}`, color: "#4a4f5c", ...(match && look(match)) };
 }

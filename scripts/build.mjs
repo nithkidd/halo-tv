@@ -55,6 +55,8 @@ if (existsSync(logoDir)) {
 const myChannels = join(pictures, "my-channels.json");
 const myOrder = join(pictures, "my-order.json");
 const channelOrder = existsSync(myOrder) && target !== "shots" ? JSON.parse(readFileSync(myOrder, "utf8")) : [];
+const myPhysical = join(pictures, "my-physical.json");
+const channelPhysical = existsSync(myPhysical) && target !== "shots" ? JSON.parse(readFileSync(myPhysical, "utf8")) : {};
 const channelNames = existsSync(myChannels) && target !== "shots" ? JSON.parse(readFileSync(myChannels, "utf8")) : {};
 
 async function copyStatic() {
@@ -91,6 +93,7 @@ const buildOptions = {
     __ART__: JSON.stringify(art), __LOGOS__: JSON.stringify(logos),
     __MY_CHANNELS__: JSON.stringify(channelNames),
     __MY_ORDER__: JSON.stringify(channelOrder),
+    __MY_PHYSICAL__: JSON.stringify(channelPhysical),
     "import.meta.env.TARGET": JSON.stringify(target),
     "import.meta.env.DEV": JSON.stringify(serve),
   },
