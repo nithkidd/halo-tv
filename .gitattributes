@@ -1,0 +1,15 @@
+# Normalise line endings: LF in the repo for all text, so the TV build is
+# byte-stable regardless of the machine it is built on.
+* text=auto eol=lf
+
+# Binary assets must never be line-ending converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.mp4 binary
+*.wgt binary
