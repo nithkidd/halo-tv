@@ -20,8 +20,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 await mkdir(out, { recursive: true });
 const browser = await puppeteer.launch({ executablePath, headless: true, defaultViewport: { width: 1920, height: 1080 } });
 const errors = [];
-try {
-  const page = await browser.newPage();
+
+/** A fresh preview with its own storage, and helpers to drive it. */
+async function openPreview() {
+  const page = await (await browser.createBrowserContext()).newPage();
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("requestfailed", (r) => errors.push("failed: " + r.url()));
@@ -46,6 +48,12 @@ try {
     await wait(1100);
     await page.screenshot({ path: join(out, name + ".png") });
   };
+
+  return { page, press, focused, expect, shot };
+}
+
+async function walkHome() {
+  const { page, press, expect, shot } = await openPreview();
 
   // Every tile must show real artwork, not a path or an empty face.
   const blank = await page.$$eval(".tile-glyph", (g) => g.filter((n) => {
@@ -82,6 +90,63 @@ try {
   if (await page.$eval(".launch", (n) => getComputedStyle(n).display !== "none")) errors.push("launch view did not close");
   await press("Backspace");
   await expect("Live TV");
+}
+
+async function walkLiveTv() {
+  const { page, press, shot } = await openPreview();
+  const on = (selector) => page.$eval(selector, (n) => n.classList.contains("is-on"));
+  const banner = () => page.$eval(".banner:not(.is-info) .banner-channel", (n) => n.textContent.replace(/\s+/g, " "));
+  const check = (what, got, want) => got !== want && errors.push(`Live TV: ${what}: expected ${want}, got ${got}`);
+
+  await press("Enter");
+  await page.waitForSelector(".live.is-on .banner.is-on");
+  await shot("7-live-banner");
+  check("first channel", await banner(), "1 CTN");
+  await press("PageUp", "PageUp");
+  check("CH up twice", await banner(), "3 CNC");
+
+  await press("Enter", "ArrowRight");
+  await shot("8-live-mini-guide");
+  await press("Enter");
+  check("chosen in mini guide", await banner(), "4 Hang Meas HDTV");
+
+  await press("ArrowLeft");
+  await page.keyboard.down("Enter");
+  await wait(700);
+  await page.keyboard.up("Enter");
+  await shot("9-live-list");
+  await press("ArrowRight");
+  check("favourites", await page.$$eval(".list-row", (n) => n.length), 1);
+  await press("Backspace");
+  check("list closes", await on(".list"), false);
+
+  await press("ArrowUp", "ArrowDown", "ArrowDown", "ArrowRight");
+  await shot("10-live-guide");
+  check("one block focused", await page.$$eval(".guide-block.is-focused", (n) => n.length), 1);
+  for (let i = 0; i < 12; i++) await press("ArrowRight", i % 2 ? "ArrowUp" : "ArrowDown");
+  check("still one after moving ahead", await page.$$eval(".guide-block.is-focused", (n) => n.length), 1);
+  await press("Backspace", "ArrowDown");
+  await shot("11-live-info");
+  await press("Backspace");
+
+  await press("9", "9");
+  await shot("12-live-digits");
+  await page.waitForSelector(".live.is-lost", { timeout: 4000 });
+  await shot("13-live-no-signal");
+  await press("5", "Enter");
+  check("typed number", await banner(), "5 Rasmey Hang Meas HDTV");
+  await wait(400);
+  check("signal is back", await page.$eval(".live", (n) => n.classList.contains("is-lost")), false);
+
+  const blank = await page.$$eval(".list .logo-card img", (all) => all.filter((n) => !n.naturalWidth).length);
+  if (blank) errors.push(`${blank} channel logos are missing`);
+  await press("Backspace");
+  await wait(900);
+  check("closes to Home", await on(".live"), false);
+}
+
+try {
+  await Promise.all([walkHome(), walkLiveTv()]);
 } finally {
   await browser.close();
 }
