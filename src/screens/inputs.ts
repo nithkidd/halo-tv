@@ -88,6 +88,7 @@ export function mountInputs(stage: HTMLElement, inputs: Inputs, onClose: () => v
       if (connected.length === 1) void show(connected[0] as Input);
       else pick();
     },
+    close,
     onKey(key: Key) {
       if (key === "back") return close();
       if (showing) {

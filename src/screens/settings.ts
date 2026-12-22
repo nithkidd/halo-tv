@@ -367,6 +367,7 @@ export function mountSettings(stage: HTMLElement, platform: Platform, home: Home
       push("Settings", main);
       coverTimer = window.setTimeout(() => root.classList.add("is-on"), COVER_MS);
     },
+    close,
     onKey(key: Key) {
       if (/^\d$/.test(key)) return page().numbers && typeDigit(key);
       if (digits.classList.contains("is-on")) {

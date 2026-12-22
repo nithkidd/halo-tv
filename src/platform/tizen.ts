@@ -40,7 +40,7 @@ const inputs: AppInfo = { id: INPUTS, name: "Inputs", colors: colorsFor(INPUTS),
 
 export function tizenPlatform(tizen: TizenApi): Platform {
   /** Keeps the watcher informed; this also starts it, which the TV does not do by itself. */
-  const tellWatcher = (key: "apps" | "opened" | "hidden", value: string[]) => {
+  const tellWatcher = (key: "apps" | "opened" | "hidden" | "sleep", value: string[]) => {
     try {
       const data = [new tizen.ApplicationControlData(key, value)];
       const request = new tizen.ApplicationControl("http://tizen.org/appcontrol/operation/service", null, null, null, data);
@@ -94,6 +94,7 @@ export function tizenPlatform(tizen: TizenApi): Platform {
     tuner: tizenTuner(tizen, LIVE_TV),
     volume: tizenVolume(tizen),
     settingsId: SETTINGS,
+    sleepAt: (at) => tellWatcher("sleep", [String(at)]),
     system: {
       settings: () => new Promise((resolve, reject) => tizen.application.launch(MENU, resolve, reject)),
       async network() {

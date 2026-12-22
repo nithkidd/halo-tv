@@ -17,6 +17,8 @@ interface Saved {
   solid: boolean;
   /** Fades instead of movement. */
   calm: boolean;
+  /** When the sleep timer ends. */
+  sleep: number;
   /** Home's apps as the TV last listed them. */
   apps: { id: string; name: string; iconPath: string; show: boolean }[];
 }

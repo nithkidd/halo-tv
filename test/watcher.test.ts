@@ -138,3 +138,11 @@ test("the buttons count from the moment an app was opened, until that app is see
   t.look(3, false, true);
   assert.equal(t.watch.blind(), false);
 });
+
+test("the sleep timer ends once, and not after the TV was off", () => {
+  const { sleepEnds } = service.exports;
+  assert.equal(sleepEnds(0, 5000), undefined);
+  assert.equal(sleepEnds(5000, 4999), undefined);
+  assert.equal(sleepEnds(5000, 5600), "now");
+  assert.equal(sleepEnds(5000, 5000 + 3_600_000), "late");
+});

@@ -16,6 +16,8 @@ export interface Platform {
   volume?: Volume;
   /** The TV's own settings app; its tile opens Halo's instead. */
   readonly settingsId: string;
+  /** Tells whoever can bring Halo back when to do so, for the sleep timer; 0 is never. */
+  sleepAt?(at: number): void;
   /** What the TV tells Halo about itself, and the way to the rest. */
   system?: System;
   /** What there is to say about this TV, as label and value. */

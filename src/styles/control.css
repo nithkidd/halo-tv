@@ -18,13 +18,14 @@
 }
 .control-bar { position: absolute; top: 51px; left: 0; width: 1920px; height: 58px; transform-origin: 95% 50%; }
 .control.is-on .control-bar,
-.control.is-on .control-page.is-on .piece {
+.control.is-on:not(.is-asking) .control-page.is-on .piece,
+.control.is-asking .is-sheet {
   opacity: 1;
   transform: none;
   transition: opacity 0.16s linear calc(var(--order, 0) * 20ms), transform 0.44s var(--spring) calc(var(--order, 0) * 20ms);
 }
 /* What another tab replaces waits where it is, only smaller. */
-.control.is-on .control-page:not(.is-on) .piece { transform: scale(0.85); }
+.control.is-on .control-page:not(.is-on) .piece, .control.is-asking .control-page .piece, .control.is-on:not(.is-asking) .is-sheet { transform: scale(0.85); }
 
 .control-time { position: absolute; top: 0; font: 500 27px/58px var(--font); }
 .control-tab { position: absolute; top: 0; width: 58px; height: 58px; font: 500 27px/58px var(--font); }
@@ -55,6 +56,7 @@
 .is-pill { padding: 0 14px 0 22px; }
 .is-pill .control-words { margin-left: 14px; }
 .is-pill .control-name { max-width: 108px; }
+.is-wide.is-pill .control-name { max-width: none; }
 .is-connected .control-icon { color: #0ef; }
 .is-connected.is-focused .control-icon { color: #009fc2; }
 .is-toggle .control-icon { width: 44px; margin: 0 2px; border-radius: 22px; background: rgba(255, 255, 255, 0.22); font-size: 22px; line-height: 44px; }
@@ -74,6 +76,11 @@
 .control-channel .control-name { flex: 1; min-width: 0; font: 500 27px/34px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .control-empty { position: absolute; top: 150px; left: 1440px; width: 400px; opacity: 0; }
 .is-on .control-page.is-on .control-empty { opacity: 1; }
+
+.control-sheet { display: block; padding: 0 14px; }
+.sheet-title { padding: 0 24px; font: 600 27px/78px var(--font); }
+.sheet-option { height: 74px; padding: 0 24px; border-radius: 37px; font: 500 27px/74px var(--font); }
+.sheet-option.is-focused { background: #f6f6f4; color: #111; }
 
 .control-track { flex: 1; height: 12px; border-radius: 6px; overflow: hidden; background: rgba(255, 255, 255, 0.24); }
 .control-fill { height: 100%; background: #fff; }
@@ -97,3 +104,10 @@
   transition: opacity 0.2s;
 }
 .hud.is-on { opacity: 1; }
+
+/* After the sleep timer: black, with a few words that go away. */
+.night { z-index: 9; width: 1920px; height: 1080px; background: #000; opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
+.night.is-on { opacity: 1; visibility: visible; transition: opacity 1.5s; }
+.night-note { position: absolute; top: 500px; width: 100%; text-align: center; color: #8a8a8e; font: 500 31px/40px var(--font); opacity: 0; }
+.night.is-on .night-note { animation: night-note 8s; }
+@keyframes night-note { 20%, 80% { opacity: 1; } }

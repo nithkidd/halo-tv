@@ -71,7 +71,7 @@ async function walkHome() {
   await expect("Spotify");
   await shot("2-dock");
 
-  const control = () => page.$eval(".control", (n) => n.classList.contains("is-on") && (n.querySelector(".piece-face.is-focused") || n.querySelector(".control-tab.is-on")).textContent.trim());
+  const control = () => page.$eval(".control", (n) => n.classList.contains("is-on") && (n.querySelector(n.classList.contains("is-asking") ? ".sheet-option.is-focused" : ".piece-face.is-focused") || n.querySelector(".control-tab.is-on")).textContent.trim());
   const same = (what, got, want) => got !== want && errors.push(`Control Center: ${what}: expected ${want}, got ${got}`);
   await press("ArrowUp");
   await shot("19-control");
@@ -84,13 +84,22 @@ async function walkHome() {
   await press("ArrowRight");
   same("network", (await control()).endsWith("Home"), true);
   await press("Enter");
-  same("its signal", (await control()).endsWith("Signal 72%"), true);
+  same("its signal", (await control()).endsWith("72%"), true);
   await shot("33-control-focus");
   await press("ArrowDown", "Enter");
+  same("Sleep Timer opens a list", await control(), "15 minutes");
+  await shot("32-control-sleep");
+  await press("ArrowDown", "Enter");
+  same("timer set", (await control()).includes("Sleeps at"), true);
+  await press("Enter", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown");
+  same("timer can be cancelled", await control(), "Cancel Timer");
+  await press("Enter");
+  same("timer cancelled", [(await control()).includes("Sleep Timer"), await page.evaluate(() => localStorage["halo.sleep"])].join(), "true,0");
+  await press("ArrowDown");
+  same("below it", (await control()).endsWith("Arrange Apps"), true);
+  await press("ArrowDown", "Enter");
   same("Samsung Settings leaves", await control(), false);
-  await press("ArrowUp", "ArrowDown", "ArrowRight", "ArrowDown", "ArrowDown");
-  same("last control", (await control()).endsWith("Arrange Apps"), true);
-  await press("ArrowUp", "ArrowUp", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight", "ArrowRight");
+  await press("ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight", "ArrowRight");
   const level = () => page.$eval(".control .control-level", (n) => n.textContent);
   same("volume", await level(), "26");
   await press("Enter");
@@ -105,6 +114,25 @@ async function walkHome() {
   await page.waitForSelector(".live.is-on .banner.is-on");
   same("opens the channel", await page.$eval(".banner:not(.is-info) .banner-channel", (n) => n.textContent.includes("MyTV")), true);
   same("focused channel", wanted, "MyTV2");
+
+  // The sleep timer ends while Live TV is on.
+  const night = () => page.$eval(".night", (n) => n.classList.contains("is-on"));
+  const comeBack = () => page.evaluate(() => (localStorage["halo.sleep"] = Date.now() + 700));
+  await comeBack();
+  await page.reload();
+  await page.waitForSelector(".tile.is-focused");
+  same("awake until then", await night(), false);
+  await press("Enter");
+  await page.waitForSelector(".live.is-on");
+  await page.waitForSelector(".night.is-on", { timeout: 3000 });
+  await wait(1700);
+  same("Live TV is off", await page.$eval(".live", (n) => n.classList.contains("is-on")), false);
+  await shot("38-night");
+  same("the whole screen is black", await page.evaluate(() => [[5, 5], [1915, 1075], [960, 900]].every(([x, y]) => document.elementFromPoint(x, y).closest(".night")) && getComputedStyle(document.querySelector(".night")).opacity), "1");
+  await press("ArrowRight");
+  same("any button wakes it", [await night(), await page.evaluate(() => localStorage["halo.sleep"])].join(), "false,0");
+  await press("Enter");
+  await page.waitForSelector(".live.is-on .banner.is-on");
   await press("Backspace");
   if (await page.$eval(".live", (n) => n.classList.contains("is-on"))) await press("Backspace");
   await wait(900);

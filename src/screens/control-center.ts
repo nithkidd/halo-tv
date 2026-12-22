@@ -16,14 +16,21 @@ const SMALL = 96; // height of a pill; even, as half of it is a radius
 const GAP = 16;
 const WIDE = SIDE * 2 + GAP;
 const TAB = 60; // from one tab to the next
+const OPTION = 74;
+const HEAD = 78;
 
 const IDLE_MS = 20_000;
 const CHANNELS = 4;
+const SLEEP = [15, 30, 60, 120]; // minutes
 
 export interface Actions {
   inputs?(): void;
   settings?(): void;
   arrange(): void;
+  /** When Halo goes to sleep; 0 if it does not. */
+  sleepAt(): number;
+  /** Without `minutes`, not any more. */
+  sleepIn(minutes?: number): void;
   channel(id: string): void;
   /** Something that takes the screen, named for when it fails. */
   leave(name: string, open: () => Promise<void>): void;
@@ -55,6 +62,13 @@ interface Tab {
   show?(): void;
 }
 
+/** A list that opens in the place of the controls. */
+interface Sheet {
+  options: { node: HTMLElement; press(): void }[];
+  index: number;
+  opener: number;
+}
+
 /**
  * Control Center after tvOS 27: the time and tabs in a row, and below them pieces of dark glass
  * that spring out of that corner. Each is a layer of its own, so moving them costs the TV no
@@ -79,6 +93,7 @@ export function controlCenter(
   let idleTimer = 0;
   let tab = 0;
   let index = -1; // among the tab's controls; -1 is the row of tabs
+  let sheet: Sheet | undefined;
 
   /** A piece of glass; `order` is its turn to appear. Returns what lies on it. */
   function piece(className: string, rect: Rect, radius: number, order: number, parent: HTMLElement): HTMLElement {
@@ -100,6 +115,13 @@ export function controlCenter(
     return tabs[tabs.length - 1]!;
   }
 
+  const label = (node: HTMLElement, symbol: SymbolName, name: string) => {
+    setSymbol(el("control-icon", node), symbol);
+    const words = el("control-words", node);
+    text("control-name", name, words);
+    return node;
+  };
+
   /** Puts a tab's controls where the next one fits: a square, then pills. */
   function filler(to: Tab) {
     const free: [number, number][] = [];
@@ -108,12 +130,6 @@ export function controlCenter(
       const rect = { x: LEFT + x, y: TOP + y, width, height };
       const node = piece(className, rect, height === SIDE ? 44 : SMALL / 2, to.controls.length + 1, to.page);
       to.controls.push({ node, rect, ...control });
-      return node;
-    };
-    const label = (node: HTMLElement, symbol: SymbolName, name: string) => {
-      setSymbol(el("control-icon", node), symbol);
-      const words = el("control-words", node);
-      text("control-name", name, words);
       return node;
     };
     const step = SMALL + GAP;
@@ -220,15 +236,39 @@ export function controlCenter(
     showNetwork = () =>
       void system.network().then(
         (now) => {
-          say(node, now?.wireless === false ? "Network" : "Wi\u2011Fi", !now ? "Off" : signal && now.wireless ? `Signal ${Math.round(now.signal * 100)}%` : now.name);
+          say(node, now?.wireless === false ? "Network" : "Wi\u2011Fi", !now ? "Off" : signal && now.wireless ? `${Math.round(now.signal * 100)}%` : now.name);
           node.classList.toggle("is-connected", !!now);
         },
         (e) => console.warn("The network is not known", e),
       );
-    fill.pill("sliders", "Samsung Settings", leaveFor(() => actions.leave("Samsung Settings", () => system.settings())));
   }
+
+  const sleep = fill.pill("timer", "Sleep Timer", () => openSheet());
+  const showTimer = () => (actions.sleepAt() ? say(sleep, "Sleeps at", clockTime(actions.sleepAt())) : say(sleep, "Sleep Timer"));
+  const height = HEAD + (SLEEP.length + 1) * OPTION + 14;
+  const pane = piece("control-sheet", { x: LEFT, y: TOP, width: WIDE, height }, 44, 0, root);
+  pane.parentElement!.classList.add("is-sheet");
+  function openSheet(): void {
+    const set = (minutes?: number) => () => {
+      actions.sleepIn(minutes);
+      showTimer();
+      closeSheet();
+    };
+    const options = SLEEP.map((minutes) => ({ name: minutes < 60 ? `${minutes} minutes` : minutes === 60 ? "1 hour" : `${minutes / 60} hours`, press: set(minutes) }));
+    options.push(actions.sleepAt() ? { name: "Cancel Timer", press: set() } : { name: "Cancel", press: closeSheet });
+    pane.innerHTML = "";
+    text("sheet-title", "Sleep Timer", pane);
+    sheet = { opener: index, index: 0, options: options.map(({ name, press }) => ({ node: text("sheet-option", name, pane), press })) };
+    root.classList.add("is-asking");
+    pick(0);
+  }
+
   if (actions.inputs) fill.pill("plug", "Inputs", leaveFor(actions.inputs));
   fill.pill("apps", "Arrange Apps", leaveFor(actions.arrange));
+  if (system) {
+    const node = fill.wide("is-pill", { press: leaveFor(() => actions.leave("Samsung Settings", () => system.settings())) });
+    label(node, "sliders", "Samsung Settings");
+  }
   const home = tabs.indexOf(main);
   tabs.forEach((t, i) => (t.node.style.left = `${LEFT + WIDE - 58 - (tabs.length - 1 - i) * TAB}px`));
   time.style.right = `${1920 - (LEFT + WIDE) + tabs.length * TAB + 16}px`;
@@ -254,6 +294,20 @@ export function controlCenter(
     tabs[tab]!.show?.();
   }
 
+  function pick(next: number): void {
+    if (!sheet) return;
+    sheet.index = Math.max(0, Math.min(sheet.options.length - 1, next));
+    sheet.options.forEach(({ node }, i) => node.classList.toggle("is-focused", i === sheet!.index));
+  }
+
+  function closeSheet(): void {
+    if (!sheet) return;
+    const { opener } = sheet;
+    sheet = undefined;
+    root.classList.remove("is-asking");
+    focus(opener);
+  }
+
   function stayOpen(): void {
     clearTimeout(idleTimer);
     idleTimer = window.setTimeout(close, IDLE_MS);
@@ -262,6 +316,7 @@ export function controlCenter(
   function close(): void {
     clearTimeout(idleTimer);
     if (!open) return;
+    closeSheet();
     open = false;
     root.classList.remove("is-on");
     onToggle(false);
@@ -273,6 +328,7 @@ export function controlCenter(
       time.textContent = clockTime(Date.now());
       showVolume();
       showNetwork();
+      showTimer();
       thumb.style.transition = "none"; // it slides between tabs, but not from the last time
       select(home);
       thumb.offsetWidth;
@@ -290,6 +346,12 @@ export function controlCenter(
     },
     onKey(key) {
       stayOpen();
+      if (sheet) {
+        if (key === "back") closeSheet();
+        else if (key === "ok") sheet.options[sheet.index]!.press();
+        else if (key === "up" || key === "down") pick(sheet.index + (key === "down" ? 1 : -1));
+        return;
+      }
       if (key === "back") return close();
       const control = focused();
       if (!control) {

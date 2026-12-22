@@ -15,6 +15,7 @@ var AWAY_LOOKS = 2; // looks in a row without anything we know, before acting
 var AGAIN_MS = 8000; // leaving Halo again this soon after it came back is meant
 var OPENING_MS = 25000; // the slowest app is on screen by then
 var ARRIVING_MS = 12000; // the longest Halo may take to appear
+var LATE_MS = 60000; // the TV was off when the sleep timer ended
 var ASLEEP_MS = 8000; // the TV was off if we could not look for this long
 
 // Samsung's own names for these apps, and the names under which the TV says if they are on screen.
@@ -99,7 +100,14 @@ function createWatch(now) {
   };
 }
 
+/** Whether the sleep timer set for `at` (0: none) has ended: "now", "late" or nothing. */
+function sleepEnds(at, now) {
+  if (!at || now < at) return;
+  return now - at < LATE_MS ? "now" : "late";
+}
+
 var watch = createWatch(Date.now());
+var sleepAt = 0;
 var apps = [];
 var events = [];
 var started = Date.now();
@@ -134,6 +142,12 @@ function visible(id, done) {
 }
 
 function look() {
+  var ends = sleepEnds(sleepAt, Date.now());
+  if (ends) {
+    sleepAt = 0;
+    note("sleep " + ends);
+    if (ends === "now") return bringBack(); // Halo does the rest
+  }
   if (busy) return;
   busy = true;
   visible(HALO, function (halo) {
@@ -197,13 +211,15 @@ function begin() {
   server.listen(9444, "127.0.0.1");
 }
 
-/** Halo sends "apps" when it appears, "opened" just before it opens one, "hidden" when covered. */
+/** Halo sends "apps" when it appears, "opened" just before it opens one, "hidden" when covered,
+ * "sleep" when its sleep timer is set. */
 function listen() {
   begin();
   try {
     var request = tizen.application.getCurrentApplication().getRequestedAppControl();
     (request ? request.appControl.data : []).forEach(function (item) {
       if (item.key === "apps") { apps = item.value; note(apps.length + " apps"); }
+      if (item.key === "sleep") { sleepAt = Number(item.value[0]) || 0; note(sleepAt ? "sleep timer set" : "no sleep timer"); }
       if (item.key === "hidden") { note("Halo is covered"); watch.hidden(); look(); }
       if (item.key === "opened") { watch.opened(item.value[0], Date.now()); note("opened " + item.value[0]); }
     });
@@ -211,6 +227,7 @@ function listen() {
 }
 
 module.exports.createWatch = createWatch;
+module.exports.sleepEnds = sleepEnds;
 module.exports.onStart = begin;
 module.exports.onRequest = listen;
 module.exports.onStop = function () {

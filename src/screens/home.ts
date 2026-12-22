@@ -7,6 +7,7 @@ import { glassPane } from "../ui/glass-pane";
 import { launchView } from "../ui/launch";
 import { createTile, type Tile } from "../ui/tile";
 import { stepVolume, volumeHud } from "../ui/volume-hud";
+import { nightTimer } from "../ui/night";
 import { drawWallpaper } from "../ui/wallpaper";
 import { controlCenter } from "./control-center";
 import { mountInputs } from "./inputs";
@@ -107,6 +108,8 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
       inputs: platform.inputs && (() => openTile((a) => a.id === platform.inputs?.appId)),
       settings: has(platform.settingsId) ? () => openTile((a) => a.id === platform.settingsId) : undefined,
       arrange: () => setEditing(true),
+      sleepAt: () => night.at(),
+      sleepIn: (minutes) => night.set(minutes),
       leave: (name, open) =>
         void open().catch((e) => {
           console.error("Shortcut failed", name, e);
@@ -145,6 +148,11 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     release(bright.sharp, bright.frosted, dark.sharp, dark.frosted);
   }
   look();
+
+  const night = nightTimer(stage, (at) => platform.sleepAt?.(at), () => {
+    control.close();
+    opened()?.close();
+  });
 
   const hud = platform.volume && volumeHud(stage, platform.volume);
 
@@ -232,6 +240,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   }
 
   function onKey(key: Key): void {
+    if (night.isOn()) return night.wake();
     if (key === "volume-up" || key === "volume-down" || key === "mute") {
       return platform.volume && changeVolume(platform.volume, key);
     }
@@ -283,7 +292,10 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   layout();
   focus(0);
   platform.onKey(onKey);
+  night.check();
   platform.onResume(() => {
+    night.check();
+    if (night.isOn()) return;
     const screen = opened();
     if (screen) void screen.open();
     else launcher.close();

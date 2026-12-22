@@ -1,4 +1,5 @@
 import wifi from "@phosphor-icons/core/assets/bold/wifi-high-bold.svg";
+import timer from "@phosphor-icons/core/assets/bold/timer-bold.svg";
 import tv from "@phosphor-icons/core/assets/bold/television-simple-bold.svg";
 import sliders from "@phosphor-icons/core/assets/fill/faders-fill.svg";
 import gear from "@phosphor-icons/core/assets/fill/gear-fill.svg";
@@ -16,7 +17,7 @@ declare const __SF_SYMBOLS__: boolean;
 
 const drawn: Partial<Record<SymbolName, string>> = __SF_SYMBOLS__
   ? {}
-  : { apps, controls, gear, plug, silent, sliders, speaker, tv, wifi };
+  : { apps, controls, gear, plug, silent, sliders, speaker, timer, tv, wifi };
 
 /** Apple's own symbol, or a similar one without SF Pro. Its size is the font size of `node`. */
 export function setSymbol(node: HTMLElement, name: SymbolName): void {

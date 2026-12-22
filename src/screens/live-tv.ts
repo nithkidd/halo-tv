@@ -198,6 +198,7 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
         revealTimer = window.setTimeout(() => seeThrough(true), FADE_MS);
       }, COVER_MS);
     },
+    close,
     onKey,
   };
 }
