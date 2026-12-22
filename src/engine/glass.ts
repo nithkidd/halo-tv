@@ -2,8 +2,8 @@
  * Baked glass.
  *
  * Refracting the page live is likely too much for the TV, so each pane is computed
- * once from the wallpaper and kept as a bitmap. The rim bends and sharpens what is
- * behind it like the edge of a lens; the middle is frosted so text stays readable.
+ * once from the wallpaper and kept as a bitmap. The rim bends what is behind it like the
+ * edge of a thick lens; the middle is clear, only slightly soft so text stays readable.
  */
 
 export interface Rect {
@@ -19,8 +19,8 @@ export interface Backdrop {
 }
 
 const SCREEN = { width: 1920, height: 1080 };
-const BEZEL = 30; // width of the bending rim
-const BEND = 46; // how far the outermost pixels reach inward
+const BEZEL = 32; // width of the bending rim
+const BEND = 84; // how far the outermost pixels reach inward
 const LIGHT = { x: -0.45, y: -0.89 }; // from the upper left
 
 /** How a pane looks: white and black over what is behind it, and light along its outline, white or in the colour behind. */
@@ -31,13 +31,13 @@ export interface Finish {
   glow: number;
 }
 /** Bars and docks. */
-export const LIGHT_GLASS: Finish = { white: 0.13, black: 0, shine: 1, glow: 0 };
+export const LIGHT_GLASS: Finish = { white: 0.05, black: 0, shine: 1, glow: 0.25 };
 /** Controls, after tvOS's Control Center. */
-export const DARK_GLASS: Finish = { white: 0.03, black: 0.3, shine: 0.22, glow: 0.5 };
+export const DARK_GLASS: Finish = { white: 0.02, black: 0.16, shine: 0.8, glow: 0.35 };
 
 /** `source` may be smaller than the screen. Give both canvases back with `release`. */
 export function makeBackdrop(source: HTMLCanvasElement): Backdrop {
-  return { sharp: blurred(source, 3, 1.15, 1), frosted: enlarged(blurred(source, 26, 1.5, 0.25)) };
+  return { sharp: blurred(source, 0.6, 1.25, 1), frosted: enlarged(blurred(source, 7, 1.35, 0.5)) };
 }
 
 /**
@@ -93,7 +93,7 @@ export function bakeGlass(backdrop: Backdrop, rect: Rect, radius: number, finish
       const sy = clamp(y - ny * reach, h - 1);
       ctx.clearRect(x, y, cw, ch);
       copy(backdrop.frosted, sx, sy, x, y, cw, ch);
-      ctx.globalAlpha = rim(depth);
+      ctx.globalAlpha = clear(depth);
       copy(backdrop.sharp, sx, sy, x, y, cw, ch);
       ctx.globalAlpha = 1;
       ctx.fillStyle = `rgba(0, 0, 0, ${finish.black * (1 - outline(depth))})`;
@@ -159,7 +159,7 @@ function bakeCorner(ctx: CanvasRenderingContext2D, backdrop: Backdrop, rect: Rec
         const ny = (bottom ? oy : -oy) / corner;
         sx = clamp(Math.round(sx - nx * bend(depth)), rect.width - 1);
         sy = clamp(Math.round(sy - ny * bend(depth)), rect.height - 1);
-        edge = rim(depth);
+        edge = clear(depth);
         line = outline(depth);
         white = whiteness(depth, nx, ny, finish);
       }
@@ -183,7 +183,13 @@ function rim(depth: number): number {
 
 /** How far towards the middle a rim pixel looks. */
 function bend(depth: number): number {
-  return rim(depth) * BEND;
+  const t = 1 - depth / BEZEL; // the slope of a round edge: gentle inside, steep at the outline
+  return (1 - Math.sqrt(1 - t * t)) * BEND;
+}
+
+/** How sharp what is behind shows: quite sharp in the rim, where the bending is to be seen. */
+function clear(depth: number): number {
+  return Math.min(1, (1 - depth / BEZEL) * 2);
 }
 
 /** 1 on the thin lit line along the edge. */
@@ -195,7 +201,7 @@ function outline(depth: number): number {
 function whiteness(depth: number, nx: number, ny: number, { white, shine }: Finish): number {
   const facing = nx * LIGHT.x + ny * LIGHT.y;
   const lit = (facing > 0 ? facing : -facing * 0.55) ** 2;
-  const line = (0.1 + 0.75 * lit) * outline(depth) + 0.1 * rim(depth) * lit;
+  const line = (0.1 + 0.75 * lit) * outline(depth) + 0.32 * rim(depth) * lit;
   return white + (1 - white) * line * shine;
 }
 

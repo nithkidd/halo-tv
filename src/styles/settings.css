@@ -46,9 +46,10 @@
   margin-top: 4px;
   padding: 0 32px;
   border-radius: 40px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(16, 20, 40, 0.22);
+  box-shadow: inset 1px 1.5px 1px rgba(255, 255, 255, 0.42), inset -1px -1px 1px rgba(255, 255, 255, 0.2), inset 0 0 18px rgba(255, 255, 255, 0.08);
 }
-.menu-row.is-focused { background: #fff; color: #111; }
+.menu-row.is-focused { background: #fff; color: #111; box-shadow: none; }
 .menu-row.is-focused .dimmed { color: rgba(0, 0, 0, 0.55); }
 .is-holding .menu-row { transition: transform 0.2s; }
 .is-holding .menu-row:not(.is-focused) { opacity: 0.55; }

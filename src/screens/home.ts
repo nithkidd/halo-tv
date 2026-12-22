@@ -83,7 +83,13 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
         arranged: () => arrangeTiles(load("order", [])),
         arrange: () => setEditing(true),
         look,
-        backdrop: (into) => into.getContext("2d")?.drawImage(soft, 0, 0, into.width, into.height),
+        backdrop(into) {
+          const ctx = into.getContext("2d");
+          if (!ctx) return;
+          ctx.drawImage(wallpaper, 0, 0, into.width, into.height);
+          ctx.fillStyle = "rgba(4, 8, 22, 0.42)";
+          ctx.fillRect(0, 0, into.width, into.height);
+        },
       },
       () => {
         const tile = tiles[focused];
