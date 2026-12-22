@@ -5,6 +5,10 @@ interface Saved {
   favourites: string[];
   /** Channel ids, the last watched first. */
   recent: string[];
+  /** Channel id to a name's id in channels.json. */
+  names: Record<string, string>;
+  /** Home's apps as the TV last listed them. */
+  apps: { id: string; name: string; iconPath: string; show: boolean }[];
 }
 
 export function load<K extends keyof Saved>(key: K, fallback: Saved[K]): Saved[K] {

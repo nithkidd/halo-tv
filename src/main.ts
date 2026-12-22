@@ -1,6 +1,6 @@
 import "./styles/index.css";
 import { platform } from "./platform";
-import { mountHome } from "./screens/home";
+import { mountHome, type Home } from "./screens/home";
 import { toast } from "./ui/dom";
 
 const stage = document.getElementById("stage") as HTMLElement;
@@ -13,15 +13,19 @@ function fit(): void {
   stage.style.transform = scale === 1 ? "none" : `translate(${x}px, ${y}px) scale(${scale})`;
 }
 
-async function start(): Promise<void> {
+function start(): void {
   fit();
   addEventListener("resize", fit);
   try {
-    mountHome(stage, platform, await platform.apps());
+    let home: Home | undefined;
+    platform.apps((apps) => {
+      if (home) home.setApps(apps);
+      else home = mountHome(stage, platform, apps);
+    });
   } catch (e) {
     console.error(e);
     toast(stage, "Halo couldn’t load your apps");
   }
 }
 
-void start();
+start();

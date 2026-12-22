@@ -47,7 +47,7 @@ const apps = names.map(app).concat(unknown);
 
 export const mockPlatform: Platform = {
   name: "mock",
-  apps: () => Promise.resolve(apps),
+  apps: (show) => show(apps),
   launch: () => Promise.resolve(),
   onKey: listenForKeys,
   tuner: mockTuner("preview.livetv"),

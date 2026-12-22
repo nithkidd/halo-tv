@@ -1,4 +1,4 @@
-import { blurred, makeBackdrop, newCanvas, type Rect } from "../engine/glass";
+import { blurred, makeBackdrop, newCanvas, release, type Rect } from "../engine/glass";
 import { applyOrder, COLUMNS, moveIndex, moveItem } from "../engine/grid";
 import { animate } from "../engine/motion";
 import { Spring } from "../engine/spring";
@@ -21,14 +21,25 @@ const CLOCK: Rect = { x: 1668, y: 48, width: 172, height: 64 };
 
 const LAUNCH_MS = 380; // let the tile mostly fill the screen before switching apps
 
-export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[]): void {
+type Drawing = ReturnType<typeof newCanvas>;
+
+export interface Home {
+  /** Replaces the apps, leaving those that stay as they are. */
+  setApps(apps: AppInfo[]): void;
+}
+
+export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[]): Home {
   // --- Backdrop
   const wallpaper = drawWallpaper();
-  const soft = dimmed(blurred(wallpaper, 44, 1.2));
+  const soft = dimmed(blurred(wallpaper, 44, 1.2, 0.25));
   wallpaper.className = "layer";
   soft.className = "layer wallpaper-soft";
   stage.append(wallpaper);
-  const blooms: [HTMLElement, HTMLElement] = [el("layer bloom", stage), el("layer bloom", stage)];
+  const blooms = [newCanvas(96, 54), newCanvas(96, 54)];
+  blooms.forEach(({ canvas }) => {
+    canvas.className = "layer bloom";
+    stage.append(canvas);
+  });
   stage.append(soft);
 
   // --- Glass, baked for the resting and the scrolled position
@@ -38,6 +49,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   const clock = glassPane("clock-pane", 32, { rect: CLOCK, backdrop: clear });
   place(dock.node, DOCK);
   place(clock.node, CLOCK);
+  release(clear.sharp, clear.frosted, dim.sharp, dim.frosted);
   startClock(clock.node);
 
   // --- Content
@@ -57,7 +69,8 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   const scroll = new Spring(0, 0.5, 1);
   const runScroll = animate([scroll], () => {
     const p = Math.min(1, Math.max(0, scroll.value / GRID_SCROLL));
-    scroller.style.transform = `translate3d(0, ${-scroll.value}px, 0)`;
+    // Whole pixels: at a fraction the TV repaints every tile to keep it sharp.
+    scroller.style.transform = `translate3d(0, ${-Math.round(scroll.value)}px, 0)`;
     soft.style.opacity = String(p);
     shelf.style.opacity = String(1 - p);
     dock.blend(p);
@@ -84,12 +97,23 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     runScroll();
   }
 
-  /** Cross-fades a wash of the app's colour over the wallpaper. */
+  /** Cross-fades a wash of the app's colour over the wallpaper. Tiny, then stretched. */
   function bloom(app: AppInfo): void {
-    const [next, previous] = blooms;
-    next.style.background = `radial-gradient(1500px 900px at 12% 30%, ${app.colors[0]}, transparent)`;
-    next.classList.add("is-on");
-    previous.classList.remove("is-on");
+    const [next, previous] = blooms as [Drawing, Drawing];
+    const { ctx } = next;
+    ctx.globalCompositeOperation = "copy";
+    ctx.fillStyle = app.colors[0];
+    ctx.fillRect(0, 0, 96, 54);
+    ctx.globalCompositeOperation = "destination-in"; // keeps the colour where the light is
+    ctx.setTransform(75, 0, 0, 45, 11.5, 16);
+    const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    light.addColorStop(0, "#000");
+    light.addColorStop(1, "transparent");
+    ctx.fillStyle = light;
+    ctx.fillRect(-1, -1, 3, 3);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    next.canvas.classList.add("is-on");
+    previous.canvas.classList.remove("is-on");
     blooms.reverse();
   }
 
@@ -140,7 +164,24 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   layout(true);
   focus(0);
   platform.onKey(onKey);
-  platform.onResume(() => launcher.close());
+  platform.onResume(() => {
+    if (liveTv?.isOpen()) void liveTv.open();
+    else launcher.close();
+  });
+
+  return {
+    setApps(next) {
+      const held = tiles[focused];
+      const order = editing ? tiles.map((t) => t.app.id) : load("order", []);
+      const old = tiles;
+      tiles = applyOrder(next, order).map((app) => old.find((t) => t.app.id === app.id) || createTile(app));
+      old.forEach((t) => tiles.indexOf(t) < 0 && t.node.remove());
+      tiles.forEach((t) => old.indexOf(t) < 0 && scroller.append(t.node));
+      layout(true);
+      focused = held ? Math.max(0, tiles.indexOf(held)) : 0;
+      focus(focused);
+    },
+  };
 }
 
 function position(index: number): { x: number; y: number } {
