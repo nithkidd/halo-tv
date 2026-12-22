@@ -1,62 +1,131 @@
-// Watch-only: notes which programs are on screen, and never opens or closes one.
-// The notes stay in memory and are readable only on the TV itself, port 9444; the
-// laptop reaches them through the developer link (sdb forward).
+// Makes Halo the TV's Home: when Halo or an app opened from it goes away and Samsung's Home
+// is what remains, this brings Halo forward. The TV does not say which of its own screens
+// is showing, so there are three ways not to be pulled out of one:
+//   - a Samsung screen opened from Halo (Settings) is left alone;
+//   - Home pressed again right after Halo came back leaves Samsung's Home there;
+//   - an app the TV gives no answer about is left alone.
+// Halo tells it which apps exist and what it opens. The last events can be read on the TV
+// itself, port 9444, and from the laptop through the developer link (sdb forward).
 
 var http = require("http");
 
-var EVERY_MS = 1000;
-// Halo, YouTube, Netflix
-var ASK = ["HaloTvHome.Halo", "9Ur5IzDKqV.TizenYouTube", "3201907018807"];
+var HALO = "HaloTvHome.Halo";
+var EVERY_MS = 700;
+var AWAY_LOOKS = 2; // looks in a row without anything we know, before acting
+var AGAIN_MS = 8000; // leaving Halo again this soon after it came back is meant
+var OPENING_MS = 25000; // the slowest app is on screen by then
+var ASLEEP_MS = 8000; // the TV was off if we could not look for this long
 
-var notes = [];
-var last = {};
+/** Decides what to do; knows nothing of the TV, so that it can be tested. */
+function createWatch(now) {
+  var front = "free"; // "halo", "free" (leave alone) or the id of the app opened from Halo
+  var seen = false; // that app has been on screen
+  var openedAt = 0;
+  var returnedAt = -Infinity;
+  var lastLook = now;
+  var away = 0;
+
+  function follow(id, at, isSeen) {
+    front = id;
+    openedAt = at;
+    seen = isSeen;
+    away = 0;
+  }
+
+  return {
+    front: function () { return front; },
+    opened: function (id, at) { follow(id, at, false); },
+    /** Another app turned out to be on screen. */
+    found: function (id, at) { follow(id, at, true); },
+    /** The TV was asked to show Halo. */
+    returned: function (at) { follow("halo", at, true); returnedAt = at; },
+    /**
+     * `halo` and `app` say whether they are on screen: true, false, "unknown" (the TV
+     * gives no answer about this app) or undefined (it did not answer this time).
+     * Returns "return" when Halo should come back, provided no other app is on screen.
+     */
+    look: function (at, halo, app) {
+      var woke = at - lastLook > ASLEEP_MS;
+      lastLook = at;
+      if (halo === true) { if (front !== "halo") follow("halo", at, true); away = 0; return; }
+      if (halo === undefined) { if (woke) follow("halo", at, true); return; }
+      if (woke) { follow("halo", at, true); returnedAt = -Infinity; }
+      if (front === "free") return;
+      if (front !== "halo") {
+        if (app === "unknown") { front = "free"; return; }
+        if (app === undefined) return;
+        if (app === true) { seen = true; away = 0; return; }
+        if (!seen) { if (at - openedAt > OPENING_MS) front = "free"; return; }
+      } else if (at - returnedAt < 1500) return; // Halo is still on its way
+      away++;
+      if (away < AWAY_LOOKS) return;
+      away = 0;
+      if (front === "halo" && at - returnedAt < AGAIN_MS) { front = "free"; return; }
+      return "return";
+    },
+  };
+}
+
+var watch = createWatch(Date.now());
+var apps = [];
+var events = [];
 var started = Date.now();
+var busy = false;
 var timer;
 var server;
 
-function note(what, value) {
-  var text = JSON.stringify(value);
-  if (last[what] === text) return;
-  last[what] = text;
-  notes.push({ at: Date.now(), what: what, value: value });
-  if (notes.length > 500) notes.shift();
+function note(what) {
+  events.push({ at: Date.now(), what: what });
+  if (events.length > 200) events.shift();
 }
 
-function askVisible(id) {
-  var request = http.get({ host: "127.0.0.1", port: 8001, path: "/api/v2/applications/" + id, timeout: 900 }, function (reply) {
+function visible(id, done) {
+  var answered = false;
+  function answer(value) { if (!answered) { answered = true; done(value); } }
+  var request = http.get({ host: "127.0.0.1", port: 8001, path: "/api/v2/applications/" + id }, function (reply) {
     var body = "";
     reply.on("data", function (part) { body += part; });
     reply.on("end", function () {
       try {
         var app = JSON.parse(body);
-        note(id, app.status ? "status " + app.status : { running: app.running, visible: app.visible });
-      } catch (e) { note(id, "unreadable"); }
+        answer(app.id ? app.visible === true : app.status === 404 ? "unknown" : undefined);
+      } catch (e) { answer(undefined); }
     });
   });
-  request.on("timeout", function () { request.abort(); });
-  request.on("error", function (e) { note(id, "error " + e.code); });
+  request.setTimeout(1500, function () { request.abort(); });
+  request.on("error", function () { answer(undefined); });
 }
 
 function look() {
-  ASK.forEach(askVisible);
-  try {
-    tizen.application.getAppsContext(function (contexts) {
-      note("running", contexts.map(function (c) { return c.appId; }).sort());
-    }, function (e) { note("running", "error " + e.name); });
-  } catch (e) { note("running", "error " + e.name); }
+  if (busy) return;
+  busy = true;
+  visible(HALO, function (halo) {
+    var front = watch.front();
+    if (halo === true || front === "halo" || front === "free") return decide(halo);
+    visible(front, function (app) { decide(halo, app); });
+  });
 }
 
-function attempt(work) {
-  try { return work(); } catch (e) { return "error " + e.message; }
-}
-
-function report() {
-  return JSON.stringify({
-    started: started,
-    now: Date.now(),
-    tvUptime: attempt(function () { return require("os").uptime(); }), // the TV refuses process.memoryUsage()
-    cpu: attempt(function () { return process.cpuUsage(); }),
-    notes: notes
+function decide(halo, app) {
+  var before = watch.front();
+  var act = watch.look(Date.now(), halo, app);
+  if (watch.front() !== before) note("now " + watch.front());
+  if (act !== "return") { busy = false; return; }
+  // Perhaps another app was opened some other way, by voice for example.
+  var left = apps.length;
+  var other;
+  function done() {
+    busy = false;
+    if (other) { watch.found(other, Date.now()); return note("now " + other); }
+    watch.returned(Date.now());
+    tizen.application.launch(HALO, function () { note("Halo brought back"); }, function (e) { note("failed: " + e.message); });
+  }
+  if (!left) return done();
+  apps.forEach(function (id) {
+    visible(id, function (yes) {
+      if (yes === true) other = id;
+      if (--left === 0) done();
+    });
   });
 }
 
@@ -65,21 +134,27 @@ function begin() {
   timer = setInterval(look, EVERY_MS);
   server = http.createServer(function (request, reply) {
     reply.setHeader("Content-Type", "application/json");
-    reply.end(report());
+    reply.end(JSON.stringify({ started: started, now: Date.now(), cpu: process.cpuUsage(), front: watch.front(), apps: apps.length, events: events }));
   });
-  server.on("error", function (e) { note("server", e.code); });
-  server.on("listening", function () { note("server", "listening"); });
+  server.on("error", function (e) { note("server " + e.code); });
   server.listen(9444, "127.0.0.1");
 }
 
-module.exports.onStart = begin;
-module.exports.onRequest = function () {
+/** Halo sends "apps" when it starts, and "opened" just before it opens one. */
+function listen() {
   begin();
-  // The start page may be listening: tell it how things are.
-  attempt(function () {
-    tizen.messageport.requestRemoteMessagePort("HaloWatch1.Watcher", "notes").sendMessage([{ key: "report", value: report() }]);
-  });
-};
+  try {
+    var request = tizen.application.getCurrentApplication().getRequestedAppControl();
+    (request ? request.appControl.data : []).forEach(function (item) {
+      if (item.key === "apps") { apps = item.value; note(apps.length + " apps"); }
+      if (item.key === "opened") { watch.opened(item.value[0], Date.now()); note("opened " + item.value[0]); }
+    });
+  } catch (e) { note("request: " + e.message); }
+}
+
+module.exports.createWatch = createWatch;
+module.exports.onStart = begin;
+module.exports.onRequest = listen;
 module.exports.onStop = function () {
   clearInterval(timer);
   timer = undefined;

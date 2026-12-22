@@ -17,7 +17,10 @@ export interface TizenApi extends TunerApi {
     getAppsInfo(ok: (apps: TizenApp[]) => void, fail: (e: Error) => void): void;
     getCurrentApplication(): { appInfo: { id: string } };
     launch(id: string, ok: () => void, fail: (e: Error) => void): void;
+    launchAppControl(request: object, id: string, ok: () => void, fail: (e: Error) => void): void;
   };
+  ApplicationControl: new (operation: string, uri: null, mime: null, category: null, data: object[]) => object;
+  ApplicationControlData: new (key: string, value: string[]) => object;
   tvinputdevice: {
     registerKeyBatch(names: string[], ok: () => void, fail: (e: Error) => void): void;
   };
@@ -25,17 +28,31 @@ export interface TizenApi extends TunerApi {
 
 // Samsung's TV viewer, which it may not list among the apps.
 const LIVE_TV = "org.tizen.tv-viewer";
+const WATCHER = "HaloWatch1.Service"; // in watcher/, a separate app that need not be there
 const IDLE_MS = 30_000;
 const liveTv: AppInfo = { id: LIVE_TV, name: "Live TV", colors: colorsFor(LIVE_TV), ...tvosArt(LIVE_TV, "Live TV") };
 
 export function tizenPlatform(tizen: TizenApi): Platform {
+  /** Keeps the watcher informed; this also starts it, which the TV does not do by itself. */
+  const tellWatcher = (key: "apps" | "opened", value: string[]) => {
+    try {
+      const data = [new tizen.ApplicationControlData(key, value)];
+      const request = new tizen.ApplicationControl("http://tizen.org/appcontrol/operation/service", null, null, null, data);
+      tizen.application.launchAppControl(request, WATCHER, () => {}, () => {});
+    } catch (e) {
+      console.warn("The watcher was not told", e); // Halo works without it
+    }
+  };
   return {
     name: "tizen",
     apps(show) {
       // The TV works for about seven seconds to list its apps. So start with the last list,
       // and only ask again once nobody has touched the remote for a while.
       const saved = load("apps", []);
-      const present = (list: TizenApp[]) => show([liveTv].concat(list.map(toAppInfo)));
+      const present = (list: TizenApp[]) => {
+        show([liveTv].concat(list.map(toAppInfo)));
+        if (list.length) tellWatcher("apps", list.map((a) => a.id));
+      };
       present(saved);
       const self = tizen.application.getCurrentApplication().appInfo.id;
       const ask = () =>
@@ -53,7 +70,10 @@ export function tizenPlatform(tizen: TizenApi): Platform {
       if (saved.length) whenIdle(ask);
       else ask();
     },
-    launch: (id) => new Promise((resolve, reject) => tizen.application.launch(id, resolve, reject)),
+    launch(id) {
+      tellWatcher("opened", [id]);
+      return new Promise((resolve, reject) => tizen.application.launch(id, resolve, reject));
+    },
     onKey(handler) {
       // The TV keeps these to itself unless asked.
       const keys = ["ChannelUp", "ChannelDown", "ChannelList", "Guide", "Info"].concat("0123456789".split(""));

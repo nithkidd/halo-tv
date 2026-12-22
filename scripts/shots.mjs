@@ -209,9 +209,12 @@ function pretendTv() {
   window.tizen = {
     application: {
       getCurrentApplication: () => ({ appInfo: { id: "HaloTvHome.Halo" } }),
-      getAppsInfo: (ok) => setTimeout(ok, 400, [app("org.tizen.factory", "factory"), app("org.tizen.netflix-app", "Netflix"), app("9Ur5IzDKqV.TizenYouTube", "YouTube"), app("IkWsFHtOY9.Stremio", "Stremio")]),
+      getAppsInfo: (ok) => setTimeout(ok, 2500, [app("org.tizen.factory", "factory"), app("org.tizen.netflix-app", "Netflix"), app("9Ur5IzDKqV.TizenYouTube", "YouTube"), app("IkWsFHtOY9.Stremio", "Stremio")]),
       launch: (id, ok) => later(ok, calls.push("launch " + id)),
+      launchAppControl: (request, id, ok) => later(ok, (window.told = window.told || []).push(`${id} ${request.data[0].key} ${request.data[0].value}`)),
     },
+    ApplicationControl: function (operation, uri, mime, category, data) { this.data = data; },
+    ApplicationControlData: function (key, value) { this.key = key; this.value = value; },
     tvinputdevice: { registerKeyBatch: (names, ok) => later(ok) },
     tvwindow: {
       show: (ok, fail, rect) => later(ok, calls.push("show " + rect.join(" "))),
@@ -236,7 +239,7 @@ async function walkPretendTv() {
   const last = () => page.evaluate("calls[calls.length - 1]");
   const banner = () => page.$eval(".banner:not(.is-info)", (n) => [n.querySelector(".banner-channel").textContent, n.querySelector(".banner-title").textContent]);
   check("before the TV lists its apps", await page.$$eval(".tile", (n) => n.length), 1);
-  await wait(500);
+  await page.waitForFunction(() => document.querySelectorAll(".tile").length > 1);
   check("apps", await page.$$eval(".tile-label", (n) => n.map((l) => l.textContent)), "Live TV,YouTube,Netflix,Stremio");
 
   await press("Enter");
@@ -282,6 +285,7 @@ async function walkPretendTv() {
   await press("ArrowRight", "Enter");
   await wait(700);
   check("opens an app", await last(), "launch 9Ur5IzDKqV.TizenYouTube");
+  check("tells the watcher", await page.evaluate(() => window.told.pop()), "HaloWatch1.Service opened 9Ur5IzDKqV.TizenYouTube");
 
   await page.reload();
   await page.waitForSelector(".tile.is-focused");

@@ -9,7 +9,7 @@
     <tizen:content src="service.js" />
     <tizen:name>Halo Watcher Service</tizen:name>
     <tizen:icon src="icon.png" />
-    <tizen:description>Notes which app is on screen</tizen:description>
+    <tizen:description>Brings Halo back when Samsung’s Home appears</tizen:description>
   </tizen:service>
   <tizen:privilege name="http://tizen.org/privilege/application.info" />
   <tizen:privilege name="http://tizen.org/privilege/application.launch" />
