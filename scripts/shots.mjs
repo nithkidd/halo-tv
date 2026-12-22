@@ -71,23 +71,35 @@ async function walkHome() {
   await expect("Spotify");
   await shot("2-dock");
 
-  const control = () => page.$eval(".control", (n) => n.classList.contains("is-on") && n.querySelector(".is-focused").textContent.trim());
+  const control = () => page.$eval(".control", (n) => n.classList.contains("is-on") && (n.querySelector(n.classList.contains("is-asking") ? ".sheet-option.is-focused" : ".piece-face.is-focused") || n.querySelector(".control-tab.is-on")).textContent.trim());
   const same = (what, got, want) => got !== want && errors.push(`Control Center: ${what}: expected ${want}, got ${got}`);
   await press("ArrowUp");
   await shot("19-control");
+  same("starts on the tabs", await page.$eval(".control-bar", (n) => n.classList.contains("is-focused")), true);
   await press("Backspace", "Equal");
-  same("volume button", await page.$eval(".hud.is-on", (n) => n.textContent), "25");
+  same("volume button", await page.$eval(".hud.is-on .control-level", (n) => n.textContent), "25");
   await shot("21-volume");
-  await press("Minus", "ArrowUp");
-  await press("ArrowRight", "ArrowRight");
-  same("volume", await control(), "26");
+  await press("Minus", "ArrowUp", "ArrowDown");
+  same("first control", (await control()).slice(1).trim().slice(-9), "Power Off");
+  await press("ArrowRight", "ArrowDown", "ArrowDown", "Enter");
+  same("Sleep Timer opens a list", await control(), "15 minutes");
+  await shot("32-control-sleep");
+  await press("ArrowDown", "Enter");
+  same("timer set", (await control()).includes("Off at"), true);
+  await shot("33-control-focus");
+  await press("Enter", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown");
+  same("timer can be cancelled", await control(), "Cancel Timer");
   await press("Enter");
-  same("mute", await control(), "Off");
-  await press("Enter", "ArrowDown", "ArrowRight");
-  same("grid", await control(), "Settings");
-  await press("ArrowRight", "Enter");
-  same("mute button", await page.$eval(".control-button.is-active", (n) => n.textContent.trim()), "Mute");
-  await press("Enter", "ArrowUp", "ArrowUp", "ArrowRight");
+  same("timer cancelled", (await control()).includes("Sleep Timer"), true);
+  await press("ArrowDown", "ArrowRight");
+  same("circles", (await control()).endsWith("Settings"), true);
+  await press("ArrowUp", "ArrowUp", "ArrowUp", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight", "ArrowRight");
+  const level = () => page.$eval(".control .control-level", (n) => n.textContent);
+  same("volume", await level(), "26");
+  await press("Enter");
+  same("mute", await level(), "Off");
+  await shot("34-control-sound");
+  await press("Enter", "ArrowUp", "ArrowLeft");
   await wait(200);
   await press("ArrowDown", "ArrowDown");
   await shot("20-control-live");
@@ -95,7 +107,7 @@ async function walkHome() {
   await press("Enter");
   await page.waitForSelector(".live.is-on .banner.is-on");
   same("opens the channel", await page.$eval(".banner:not(.is-info) .banner-channel", (n) => n.textContent.includes("MyTV")), true);
-  same("focused channel", wanted, "MyTV");
+  same("focused channel", wanted, "MyTV2");
   await press("Backspace");
   if (await page.$eval(".live", (n) => n.classList.contains("is-on"))) await press("Backspace");
   await wait(900);
@@ -478,6 +490,8 @@ async function walkSettings() {
   check("closes onto its tile, which has moved", off, 0);
   check("YouTube is gone from Home", await page.$$eval(".tile-label", (n) => n.some((t) => t.textContent === "YouTube")), false);
   await shot("31-home-forest");
+  await press("ArrowUp");
+  await shot("35-control-forest");
 }
 
 try {

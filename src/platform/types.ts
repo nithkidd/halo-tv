@@ -16,13 +16,20 @@ export interface Platform {
   volume?: Volume;
   /** The TV's own settings app; its tile opens Halo's instead. */
   readonly settingsId: string;
-  /** Samsung's own small screens that Halo can open, for what only the TV can change. */
-  shortcuts?: { name: ShortcutName; open(): Promise<void> }[];
+  /** What Halo can do with the TV itself; only what was seen to work on it. */
+  system?: System;
   /** What there is to say about this TV, as label and value. */
   about(): Promise<[string, string][]>;
 }
 
-export type ShortcutName = "Quick Menu" | "Bluetooth" | "Wi\u2011Fi" | "Picture Size";
+export interface System {
+  powerOff?(): Promise<void>;
+  /** Turns the TV off after so many minutes; without them, not any more. */
+  sleepIn?(minutes?: number): Promise<void>;
+  network?(): Promise<{ name: string; connected: boolean }>;
+  /** Samsung's own small screens: picture, sound and game mode; Bluetooth speakers; the network. */
+  open: Partial<Record<"quick" | "speakers" | "network", () => Promise<void>>>;
+}
 
 export interface Volume {
   /** `level` is 0 to 100. */

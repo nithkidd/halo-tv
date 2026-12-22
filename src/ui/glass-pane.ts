@@ -1,4 +1,4 @@
-import { bakeGlass, release, type Backdrop, type Rect } from "../engine/glass";
+import { bakeGlass, LIGHT_GLASS, release, type Backdrop, type Rect } from "../engine/glass";
 import { el } from "./dom";
 
 export interface GlassPane {
@@ -11,9 +11,9 @@ export interface GlassPane {
 
 /**
  * Glass baked where it rests, `from`, and, if it moves, where it ends up; then cross-faded.
- * Nothing shows until it is baked. See bakeGlass for `clarity`.
+ * Nothing shows until it is baked.
  */
-export function glassPane(className: string, radius: number, from: Rect, to?: Rect, clarity = 0): GlassPane {
+export function glassPane(className: string, radius: number, from: Rect, to?: Rect, finish = LIGHT_GLASS): GlassPane {
   const node = el("glass " + className);
   node.style.width = from.width + "px";
   node.style.height = from.height + "px";
@@ -30,8 +30,8 @@ export function glassPane(className: string, radius: number, from: Rect, to?: Re
     },
     bake(behind, moved) {
       const old = baked;
-      baked = to && moved ? [bakeGlass(moved, to, radius, clarity)] : [];
-      baked.push(bakeGlass(behind, from, radius, clarity));
+      baked = to && moved ? [bakeGlass(moved, to, radius, finish)] : [];
+      baked.push(bakeGlass(behind, from, radius, finish));
       cross();
       old.forEach((canvas) => canvas.remove());
       release(...old);

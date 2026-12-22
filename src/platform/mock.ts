@@ -59,7 +59,12 @@ export const mockPlatform: Platform = {
   inputs: mockInputs("preview.inputs"),
   volume: mockVolume(),
   settingsId: "preview.settings",
-  shortcuts: (["Quick Menu", "Bluetooth", "Wi\u2011Fi", "Picture Size"] as const).map((name) => ({ name, open: () => Promise.resolve() })),
+  system: {
+    powerOff: () => Promise.resolve(),
+    sleepIn: () => Promise.resolve(),
+    network: () => Promise.resolve({ name: "Home", connected: true }),
+    open: { quick: () => Promise.resolve(), speakers: () => Promise.resolve(), network: () => Promise.resolve() },
+  },
   about: () => Promise.resolve([["Halo", "Preview"], ["TV", "Your laptop"]]),
   onResume() {}, // nothing ever covers the preview; Back closes the fake app
 };
