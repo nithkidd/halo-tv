@@ -1,0 +1,16 @@
+[
+  {"id": "ctn", "name": "CTN", "color": "#2e3192", "logo": "https://ctn.com.kh/wp-content/uploads/2021/08/CTN-New-Logo-677x329.png"},
+  {"id": "mytv", "name": "MyTV", "color": "#1287c4", "logo": "https://mytv.com.kh/wp-content/uploads/2021/08/cropped-logo-270x270.png"},
+  {"id": "cnc", "name": "CNC", "color": "#c22a2f", "logo": "https://mytv.com.kh/wp-content/uploads/2025/07/cncsports_logo-300x177.png", "keepTop": 0.72},
+  {"id": "hangmeas", "name": "Hang Meas HDTV", "color": "#e2571e", "logo": "https://i.imgur.com/P8oOR8I.png", "keepTop": 0.65},
+  {"id": "rasmeyhangmeas", "name": "Rasmey Hang Meas HDTV", "color": "#d98a12", "logo": "https://i.imgur.com/P8oOR8I.png"},
+  {"id": "ppctv", "name": "PPCTV", "color": "#5a9c2c", "logo": "https://www.ppctv.com.kh/assets/img/ppctv_logo.png"},
+  {"id": "btvnews", "name": "BTV News", "color": "#8e0b12", "logo": "https://news.btv.com.kh/image/logo.png"},
+  {"id": "bayontv", "name": "Bayon TV", "color": "#b5892b", "logo": "https://i.imgur.com/Gry2KEN.jpg"},
+  {"id": "tvk", "name": "TVK", "color": "#1f4fa3", "logo": "https://i.imgur.com/5hPxjcl.png"},
+  {"id": "tv5", "name": "TV5 Cambodia", "color": "#10218b", "logo": "https://i.imgur.com/iMZLyoX.png"},
+  {"id": "apsaratv", "name": "Apsara TV", "color": "#b98a1f", "logo": "https://i.imgur.com/9wJe71I.png"},
+  {"id": "ctv8", "name": "CTV8 HD", "color": "#b0127a", "logo": "https://i.imgur.com/yrdr4Po.png"},
+  {"id": "seatv", "name": "SEA TV", "color": "#0d1fa8", "logo": "https://i.imgur.com/oZPorvg.png"},
+  {"id": "tv3", "name": "TV3", "color": "#a81626", "logo": "https://i.imgur.com/76XWq08.png"}
+]

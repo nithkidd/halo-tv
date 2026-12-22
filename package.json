@@ -11,6 +11,7 @@
     "build:tv": "node scripts/build.mjs --target=tv",
     "fonts": "node scripts/fonts.mjs",
     "icons": "node scripts/icons.mjs",
+    "logos": "node scripts/logos.mjs",
     "check:css": "node scripts/check-css.mjs",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run check:css && npm test",

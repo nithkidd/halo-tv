@@ -44,7 +44,15 @@ for (const dir of [join(root, "src", "icons"), join(pictures, "drawn")]) {
   }
 }
 
+/** Channel logos by channel id; optional too. */
+const logos = {};
+const logoDir = join(pictures, "channels");
+if (existsSync(logoDir)) {
+  for (const file of readdirSync(logoDir)) logos[file.replace(".webp", "")] = `channels/${file}`;
+}
+
 async function copyStatic() {
+  if (existsSync(logoDir)) await cp(logoDir, join(outdir, "channels"), { recursive: true });
   for (const { wide } of Object.values(art)) {
     if (wide) await cp(join(pictures, wide.replace("icons/", "")), join(outdir, wide));
   }
@@ -74,7 +82,7 @@ const buildOptions = {
   legalComments: "none",
   logLevel: "info",
   define: {
-    __ART__: JSON.stringify(art),
+    __ART__: JSON.stringify(art), __LOGOS__: JSON.stringify(logos),
     "import.meta.env.TARGET": JSON.stringify(target),
     "import.meta.env.DEV": JSON.stringify(serve),
   },
