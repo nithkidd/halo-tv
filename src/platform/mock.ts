@@ -1,5 +1,6 @@
 import { tvosArt } from "./icons";
 import { listenForKeys } from "./keys";
+import { mockTuner } from "./mock-tuner";
 import type { AppInfo, Platform } from "./types";
 
 // Apps a Samsung TV could have. The TV itself reports the real list.
@@ -49,5 +50,6 @@ export const mockPlatform: Platform = {
   apps: () => Promise.resolve(apps),
   launch: () => Promise.resolve(),
   onKey: listenForKeys,
+  tuner: mockTuner("preview.livetv"),
   onResume() {}, // nothing ever covers the preview; Back closes the fake app
 };
