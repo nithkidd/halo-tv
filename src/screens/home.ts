@@ -1,0 +1,180 @@
+import { blurred, makeBackdrop, newCanvas, type Rect } from "../engine/glass";
+import { applyOrder, COLUMNS, moveIndex, moveItem } from "../engine/grid";
+import { animate } from "../engine/motion";
+import { Spring } from "../engine/spring";
+import { load, save } from "../engine/store";
+import type { AppInfo, Key, Platform } from "../platform/types";
+import { el, toast } from "../ui/dom";
+import { glassPane } from "../ui/glass-pane";
+import { launchView } from "../ui/launch";
+import { createTile, type Tile } from "../ui/tile";
+import { drawWallpaper } from "../ui/wallpaper";
+
+const COLUMN = 300; // 260 px tile + 40 px gap
+const DOCK: Rect = { x: 40, y: 786, width: 1840, height: 258 };
+const DOCK_TILE_Y = DOCK.y + 34;
+const GRID_Y = 1092;
+const ROW = 256; // 156 px tile + 100 px gap
+const GRID_SCROLL = GRID_Y + 78 - 540; // brings the first grid row to mid-screen
+const CLOCK: Rect = { x: 1668, y: 48, width: 172, height: 64 };
+
+const LAUNCH_MS = 380; // let the tile mostly fill the screen before switching apps
+
+export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[]): void {
+  // --- Backdrop
+  const wallpaper = drawWallpaper();
+  const soft = dimmed(blurred(wallpaper, 44, 1.2));
+  wallpaper.className = "layer";
+  soft.className = "layer wallpaper-soft";
+  stage.append(wallpaper);
+  const blooms: [HTMLElement, HTMLElement] = [el("layer bloom", stage), el("layer bloom", stage)];
+  stage.append(soft);
+
+  // --- Glass, baked for the resting and the scrolled position
+  const clear = makeBackdrop(wallpaper);
+  const dim = makeBackdrop(soft);
+  const dock = glassPane("dock", 58, { rect: DOCK, backdrop: clear }, { rect: { ...DOCK, y: DOCK.y - GRID_SCROLL }, backdrop: dim });
+  const clock = glassPane("clock-pane", 32, { rect: CLOCK, backdrop: clear }, { rect: CLOCK, backdrop: dim });
+  place(dock.node, DOCK);
+  place(clock.node, CLOCK);
+  startClock(clock.node);
+
+  // --- Content
+  const scroller = el("layer scroll", stage);
+  const shelf = el("layer shelf", scroller);
+  scroller.append(dock.node);
+  let tiles: Tile[] = applyOrder(apps, load("order", [])).map(createTile);
+  tiles.forEach((t) => scroller.append(t.node));
+  stage.append(clock.node);
+  const launcher = launchView(stage);
+
+  let focused = 0;
+  let editing = false;
+  let launchTimer = 0;
+
+  const scroll = new Spring(0, 0.5, 1);
+  const runScroll = animate([scroll], () => {
+    const p = Math.min(1, Math.max(0, scroll.value / GRID_SCROLL));
+    scroller.style.transform = `translate3d(0, ${-scroll.value}px, 0)`;
+    soft.style.opacity = String(p);
+    shelf.style.opacity = String(1 - p);
+    dock.blend(p);
+    clock.blend(p);
+    // Rows scrolling past the first would slide under the clock.
+    clock.node.style.opacity = String(1 - Math.min(1, Math.max(0, (scroll.value - GRID_SCROLL) / 80)));
+  });
+
+  function layout(instantly = false): void {
+    tiles.forEach((t, i) => {
+      const { x, y } = position(i);
+      t.place(x, y, instantly);
+    });
+  }
+
+  function focus(index: number, direction?: Key): void {
+    tiles[focused]?.focus(false);
+    focused = index;
+    const tile = tiles[index];
+    if (!tile) return;
+    tile.focus(true, direction);
+    shelf.textContent = tile.app.name;
+    bloom(tile.app);
+    scroll.target = scrollFor(index, tiles.length);
+    runScroll();
+  }
+
+  /** Cross-fades a wash of the app's colour over the wallpaper. */
+  function bloom(app: AppInfo): void {
+    const [next, previous] = blooms;
+    next.style.background = `radial-gradient(1500px 900px at 12% 30%, ${app.colors[0]}, transparent)`;
+    next.classList.add("is-on");
+    previous.classList.remove("is-on");
+    blooms.reverse();
+  }
+
+  function setEditing(on: boolean): void {
+    editing = on;
+    stage.classList.toggle("is-editing", on);
+    if (!on) save("order", tiles.map((t) => t.app.id));
+  }
+
+  function launch(): void {
+    const tile = tiles[focused];
+    if (!tile) return;
+    launcher.open(tile.app, { x: tile.x.value, y: tile.y.value - scroll.value });
+    launchTimer = window.setTimeout(() => {
+      platform.launch(tile.app.id).catch((e) => {
+        console.error("Launch failed", tile.app.id, e);
+        launcher.close();
+        toast(stage, `${tile.app.name} couldn’t be opened`);
+      });
+    }, LAUNCH_MS);
+  }
+
+  function onKey(key: Key): void {
+    if (launcher.isOpen()) {
+      if (key === "back") {
+        clearTimeout(launchTimer);
+        launcher.close();
+      }
+      return;
+    }
+    if (editing && (key === "ok" || key === "back")) return setEditing(false);
+    if (key === "hold") return setEditing(true);
+    if (key === "ok") return launch();
+    if (key === "back") return focus(0);
+
+    const next = moveIndex(focused, key, tiles.length);
+    if (next === focused) return;
+    if (editing) {
+      tiles = moveItem(tiles, focused, next);
+      focused = next; // the held tile kept its focus, only its place changed
+      layout();
+    }
+    focus(next, key);
+  }
+
+  layout(true);
+  focus(0);
+  platform.onKey(onKey);
+  platform.onResume(() => launcher.close());
+}
+
+function position(index: number): { x: number; y: number } {
+  const row = Math.floor(index / COLUMNS);
+  return {
+    x: 80 + (index % COLUMNS) * COLUMN,
+    y: row === 0 ? DOCK_TILE_Y : GRID_Y + (row - 1) * ROW,
+  };
+}
+
+/** Centres the focused row, without leaving a gap below the last one. */
+function scrollFor(index: number, count: number): number {
+  if (index < COLUMNS) return 0;
+  const centred = position(index).y + 78 - 540;
+  const end = position(count - 1).y + ROW - 1080;
+  return Math.max(GRID_SCROLL, Math.min(centred, end));
+}
+
+function dimmed(source: HTMLCanvasElement): HTMLCanvasElement {
+  const { canvas, ctx } = newCanvas(source.width, source.height);
+  ctx.drawImage(source, 0, 0);
+  ctx.fillStyle = "rgba(8, 10, 24, 0.3)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+function place(node: HTMLElement, rect: Rect): void {
+  node.style.left = rect.x + "px";
+  node.style.top = rect.y + "px";
+}
+
+function startClock(pane: HTMLElement): void {
+  const text = el("clock", pane);
+  const tick = () => {
+    const now = new Date();
+    text.textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    setTimeout(tick, 60_000 - (now.getTime() % 60_000));
+  };
+  tick();
+}

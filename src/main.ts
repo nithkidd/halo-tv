@@ -1,19 +1,27 @@
-// Halo — entry point.
-//
-// This first version only proves the build pipeline and boot splash. The platform
-// layer, engines, UI kit and screens are wired in over the following commits.
+import "./styles/index.css";
+import { platform } from "./platform";
+import { mountHome } from "./screens/home";
+import { toast } from "./ui/dom";
 
-function boot(): void {
-  const stage = document.getElementById("stage");
-  if (!stage) return;
-  const splash = document.createElement("div");
-  splash.className = "boot";
-  splash.textContent = "Halo";
-  stage.appendChild(splash);
+const stage = document.getElementById("stage") as HTMLElement;
+
+/** The TV is exactly 1920x1080; a laptop window gets a scaled, centred stage. */
+function fit(): void {
+  const scale = Math.min(innerWidth / 1920, innerHeight / 1080);
+  const x = (innerWidth - 1920 * scale) / 2;
+  const y = (innerHeight - 1080 * scale) / 2;
+  stage.style.transform = scale === 1 ? "none" : `translate(${x}px, ${y}px) scale(${scale})`;
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", boot);
-} else {
-  boot();
+async function start(): Promise<void> {
+  fit();
+  addEventListener("resize", fit);
+  try {
+    mountHome(stage, platform, await platform.apps());
+  } catch (e) {
+    console.error(e);
+    toast(stage, "Halo couldn’t load your apps");
+  }
 }
+
+void start();
