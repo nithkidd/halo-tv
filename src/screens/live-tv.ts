@@ -69,8 +69,9 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
       names: tuner.names || [],
       rename(name) {
         tuner.rename?.(live.current, name);
-        toast(stage, `Channel ${live.current.number} is now ${name.name}`);
+        toast(stage, `Channel ${live.current.number} is now ${live.current.name}`);
       },
+      original: () => tuner.original?.(live.current),
     };
     views = { banner: banner(live, false), info: banner(live, true), strip: strip(live), list: list(live) };
     Object.values(views).forEach((v) => root.append(v.node));

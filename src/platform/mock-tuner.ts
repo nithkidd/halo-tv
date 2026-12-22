@@ -52,7 +52,8 @@ export function mockTuner(appId: string): Tuner {
     current: () => undefined,
     stop() {},
     names: known,
-    rename: (channel, name) => void Object.assign(channel, look(name)),
+    rename: (channel, name) => void Object.assign(channel, look(name || known.find((k) => k.id === channel.id) || channel)),
+    original: (channel) => known.find((k) => k.id === channel.id && k.name !== channel.name),
   };
 }
 

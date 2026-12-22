@@ -1,5 +1,5 @@
 import { el } from "../ui/dom";
-import { known, named, rename } from "./names";
+import { known, named, original, rename } from "./names";
 import { FULL, useAerial, type SourceApi } from "./tizen-inputs";
 import type { Tuner } from "./types";
 
@@ -59,5 +59,6 @@ export function tizenTuner(tv: TunerApi, appId: string): Tuner {
     },
     names: known,
     rename,
+    original,
   };
 }

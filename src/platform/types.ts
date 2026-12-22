@@ -56,9 +56,11 @@ export interface Tuner {
   /** Rejects when there is no signal. */
   tune(channelId: string): Promise<void>;
   stop(): void;
-  /** Present when the station names are missing: names to choose from, and how to give one. */
+  /** Present when the station names are missing: names to choose from, and how to give one or take it back. */
   names?: Channel[];
-  rename?(channel: Channel, name: Channel): void;
+  rename?(channel: Channel, name?: Channel): void;
+  /** What a renamed channel was called before; nothing if it was not renamed. */
+  original?(channel: Channel): Channel | undefined;
 }
 
 export interface Channel {

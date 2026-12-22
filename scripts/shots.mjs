@@ -320,7 +320,12 @@ async function walkPretendTv() {
 
   await press("ArrowLeft", "ArrowRight", "ArrowRight", "ArrowRight");
   await shot("15-tv-rename");
+  await press("Enter");
+  await shot("15-tv-rename-ask");
   await press("Enter", "Backspace", "PageDown", "PageUp");
+  await wait(400);
+  check("a stray OK renames nothing", await banner(), "Live TV,Channel 44");
+  await press("ArrowLeft", "ArrowRight", "ArrowRight", "ArrowRight", "Enter", "ArrowUp", "Enter", "Backspace", "PageDown", "PageUp");
   await wait(400);
   check("named by hand", await banner(), "Channel 44,CTN");
   await shot("16-tv-named");
@@ -329,7 +334,11 @@ async function walkPretendTv() {
   await press("Enter");
   await shot("17-tv-strip");
   check("strip names the channel", await page.$eval(".strip-heading", (n) => n.textContent), "CTN");
-  await press("Backspace");
+  await press("Backspace", "ArrowLeft", "ArrowRight", "ArrowRight", "ArrowRight");
+  await shot("18-tv-original-name");
+  await press("Enter", "Backspace", "PageDown", "PageUp");
+  await wait(400);
+  check("original name", await banner(), "Live TV,Channel 44");
   await press("8", "0", "Enter");
   await page.waitForSelector(".live.is-lost", { timeout: 4000 });
   await press("Backspace");

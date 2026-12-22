@@ -11,14 +11,29 @@ export const known: Channel[] = list.map((c) => ({ id: c.id, name: c.name, color
 
 /** Analogue stations send no name, so it comes from the owner, or is just the number. */
 export function named(id: string, number: number, sent = ""): Channel {
-  const nameId = load("names", {})[id] || __MY_CHANNELS__[number];
+  sentNames[id] = sent;
+  return withName(id, number, load("names", {})[id] || __MY_CHANNELS__[number]);
+}
+const sentNames: Record<string, string> = {};
+
+function withName(id: string, number: number, nameId?: string): Channel {
   const match = known.find((k) => k.id === nameId);
-  return { id, number, name: sent || `Channel ${number}`, color: "#4a4f5c", ...(match && look(match)) };
+  return { id, number, name: sentNames[id] || `Channel ${number}`, color: "#4a4f5c", ...(match && look(match)) };
 }
 
-export function rename(channel: Channel, name: Channel): void {
-  save("names", { ...load("names", {}), [channel.id]: name.id });
-  Object.assign(channel, look(name));
+/** What a renamed channel was called before. */
+export function original({ id, number }: Channel): Channel | undefined {
+  return load("names", {})[id] ? withName(id, number, __MY_CHANNELS__[number]) : undefined;
+}
+
+/** Without a name, the channel gets its original one back. */
+export function rename(channel: Channel, name?: Channel): void {
+  const names = { ...load("names", {}) };
+  const style = look(name || original(channel) || channel);
+  if (name) names[channel.id] = name.id;
+  else delete names[channel.id];
+  save("names", names);
+  Object.assign(channel, style);
 }
 
 /** Everything that comes with a name. */

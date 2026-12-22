@@ -64,7 +64,7 @@
   background: #fff;
 }
 .logo-card img { width: 80%; height: 76%; object-fit: contain; }
-.logo-name { padding: 0 12px; font: 600 23px/28px var(--font); text-align: center; }
+.logo-name { padding: 0 12px; color: #fff; font: 600 23px/28px var(--font); text-align: center; }
 
 .progress {
   position: relative;
@@ -165,6 +165,12 @@
 .list-name { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 .list-now { font: 500 24px/36px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .list-mark { color: #ffb300; margin-left: 12px; }
+.list-ask { display: none; padding: 150px 24px 0; text-align: center; }
+.list.is-asking .list-ask { display: block; }
+.list.is-asking .list-window { display: none; }
+.list-question { margin-bottom: 12px; font: 600 40px/52px var(--font); }
+.list-ask .button { display: block; width: 380px; margin: 24px auto 0; }
+.list-ask .dimmed { margin-bottom: 44px; }
 .list-empty { padding: 120px 40px; text-align: center; }
 
 /* --- Typed channel number --- */
