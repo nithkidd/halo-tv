@@ -5,7 +5,7 @@ import type { AppInfo, Key, Platform, Volume } from "../platform/types";
 import { el, toast } from "../ui/dom";
 import { glassPane } from "../ui/glass-pane";
 import { launchView } from "../ui/launch";
-import { createTile, TILE, type Tile } from "../ui/tile";
+import { createTile, type Tile } from "../ui/tile";
 import { stepVolume, volumeHud } from "../ui/volume-hud";
 import { screenSaver } from "../ui/saver";
 import { nightTimer } from "../ui/night";
@@ -71,11 +71,10 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   let tiles: Tile[] = applyOrder(shown(), load("order", [])).map(createTile);
   tiles.forEach((t) => scroller.append(t.node));
   stage.append(clock.node);
-  const sweep = el("sweep", scroller);
   const launcher = launchView(stage);
   const inside: Inside[] = [];
-  if (platform.tuner) inside.push(mountLiveTv(stage, platform.tuner, () => backHome()));
-  if (platform.inputs) inside.push(mountInputs(stage, platform.inputs, () => backHome()));
+  if (platform.tuner) inside.push(mountLiveTv(stage, platform.tuner, () => launcher.close()));
+  if (platform.inputs) inside.push(mountInputs(stage, platform.inputs, () => launcher.close()));
   inside.push(
     mountSettings(
       stage,
@@ -97,7 +96,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
       },
       () => {
         const tile = tiles[focused];
-        backHome(tile && corner(tile)); // hiding apps may have moved it
+        launcher.close(tile && corner(tile)); // hiding apps may have moved it
       },
     ),
   );
@@ -123,7 +122,6 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     (open) => {
       stage.classList.toggle("is-control", open);
       tiles[focused]?.focus(!open); // only one thing at a time has the focus
-      if (!open) arrive(() => [0, 0, 0.9]);
     },
   );
   release(dim.sharp, dim.frosted);
@@ -131,7 +129,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   setTimeout(() => {
     control.bake(clear);
     release(clear.sharp, clear.frosted);
-  }, REST_MS * 5);
+  }, REST_MS * 2);
 
   let painted = load("wallpaper", "");
   /** Applies the wallpaper, glass and motion chosen in Settings. */
@@ -189,51 +187,23 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     });
   }
 
-  function focus(index: number, lean?: string): void {
+  function focus(index: number): void {
     tiles[focused]?.focus(false);
-    sweep.classList.remove("is-on");
     focused = index;
     const tile = tiles[index];
     if (!tile) return;
-    tile.focus(true, lean);
+    tile.focus(true);
     shelf.textContent = tile.app.name;
     clearTimeout(restTimer);
     restTimer = window.setTimeout(() => {
       bloom(tile.app);
-      if (launcher.isOpen()) return;
-      launcher.prepare(tile.app, corner(tile));
-      if (control.isOpen() || editing) return;
-      sweep.style.left = tile.x + "px";
-      sweep.style.top = tile.y + "px";
-      sweep.classList.add("is-on");
+      if (!launcher.isOpen()) launcher.prepare(tile.app, corner(tile));
     }, REST_MS);
     scrollTo(scrollFor(index, tiles.length));
   }
 
   /** Where a tile rests on the screen. */
   const corner = (tile: Tile) => ({ x: tile.x, y: tile.y - scrolled });
-
-  /**
-   * Brings the tiles on screen to their places one after another. `from` says how far away
-   * and how large each starts, or nothing for one that stays.
-   */
-  function arrive(from: (tile: Tile) => [number, number, number] | undefined): void {
-    const coming = tiles.filter((tile) => {
-      const { y } = corner(tile);
-      const start = y > -TILE.height && y < 1080 && from(tile);
-      if (start) tile.displace(...start);
-      return start;
-    });
-    scroller.offsetWidth; // be there, then come back
-    coming.forEach((tile, i) => tile.settle(i * 18));
-  }
-
-  /** Closes an opened app onto its tile, while the others close in around it. */
-  function backHome(to?: { x: number; y: number }): void {
-    launcher.close(to);
-    const held = tiles[focused];
-    if (held) arrive((t) => (t === held ? undefined : [(t.x - held.x) * 0.1, (t.y - held.y) * 0.1, 0.86]));
-  }
 
   /** Cross-fades a wash of the app's colour over the wallpaper. */
   function bloom(app: AppInfo): void {
@@ -315,7 +285,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
       focused = next; // the held tile kept its focus, only its place changed
       layout();
     }
-    focus(next, editing ? undefined : key);
+    focus(next);
   }
 
   /** Shows the apps that belong on Home, leaving the tiles that stay as they are. */
@@ -332,15 +302,6 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
 
   layout();
   focus(0);
-  stage.classList.add("is-arriving");
-  tiles.forEach((tile) => corner(tile).y < 1080 && tile.displace(0, 240, 0.9));
-  // Once the first picture is there; the TV is busy until then.
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      stage.classList.remove("is-arriving");
-      tiles.forEach((tile, i) => tile.settle(60 + Math.min(i, 12) * 30));
-    }),
-  );
   platform.onKey(onKey);
   night.check();
   saver.touch();
@@ -350,7 +311,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     if (night.isOn()) return;
     const screen = opened();
     if (screen) void screen.open();
-    else if (launcher.isOpen()) backHome();
+    else launcher.close();
     control.close();
   });
 
