@@ -19,9 +19,8 @@ const ROW = 260; // 156 px tile + 104 px gap
 const GRID_SCROLL = DOCK.y - 60; // takes the dock to the top of the screen
 const CLOCK: Rect = { x: 1668, y: 48, width: 172, height: 64 };
 
-const LAUNCH_MS = 380; // let the tile mostly fill the screen before switching apps
-
-type Drawing = ReturnType<typeof newCanvas>;
+const BLOOM_MS = 300;
+const LAUNCH_MS = 220; // let the tile mostly fill the screen before switching apps
 
 export interface Home {
   /** Replaces the apps, leaving those that stay as they are. */
@@ -35,10 +34,10 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   wallpaper.className = "layer";
   soft.className = "layer wallpaper-soft";
   stage.append(wallpaper);
-  const blooms = [newCanvas(96, 54), newCanvas(96, 54)];
-  blooms.forEach(({ canvas }) => {
-    canvas.className = "layer bloom";
-    stage.append(canvas);
+  const blooms = [new Image(), new Image()];
+  blooms.forEach((n) => {
+    n.className = "layer bloom";
+    stage.append(n);
   });
   stage.append(soft);
 
@@ -65,8 +64,9 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   let focused = 0;
   let editing = false;
   let launchTimer = 0;
+  let bloomTimer = 0;
 
-  const scroll = new Spring(0, 0.5, 1);
+  const scroll = new Spring(0, 0.36, 1);
   const runScroll = animate([scroll], () => {
     const p = Math.min(1, Math.max(0, scroll.value / GRID_SCROLL));
     // Whole pixels: at a fraction the TV repaints every tile to keep it sharp.
@@ -97,24 +97,19 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     runScroll();
   }
 
-  /** Cross-fades a wash of the app's colour over the wallpaper. Tiny, then stretched. */
+  /**
+   * Cross-fades a wash of the app's colour over the wallpaper, once the remote has been
+   * still for a moment: on the TV it would cost the tiles some of their smoothness.
+   */
   function bloom(app: AppInfo): void {
-    const [next, previous] = blooms as [Drawing, Drawing];
-    const { ctx } = next;
-    ctx.globalCompositeOperation = "copy";
-    ctx.fillStyle = app.colors[0];
-    ctx.fillRect(0, 0, 96, 54);
-    ctx.globalCompositeOperation = "destination-in"; // keeps the colour where the light is
-    ctx.setTransform(75, 0, 0, 45, 11.5, 16);
-    const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    light.addColorStop(0, "#000");
-    light.addColorStop(1, "transparent");
-    ctx.fillStyle = light;
-    ctx.fillRect(-1, -1, 3, 3);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    next.canvas.classList.add("is-on");
-    previous.canvas.classList.remove("is-on");
-    blooms.reverse();
+    clearTimeout(bloomTimer);
+    bloomTimer = window.setTimeout(() => {
+      const [next, previous] = blooms as [HTMLImageElement, HTMLImageElement];
+      next.src = glow(app.colors[0]);
+      next.classList.add("is-on");
+      previous.classList.remove("is-on");
+      blooms.reverse();
+    }, BLOOM_MS);
   }
 
   function setEditing(on: boolean): void {
@@ -198,6 +193,25 @@ function scrollFor(index: number, count: number): number {
   const centred = position(index).y + 78 - 540;
   const end = position(count - 1).y + ROW - 1080;
   return Math.max(GRID_SCROLL, Math.min(centred, end));
+}
+
+const glows: Record<string, string> = {};
+
+/** Light from the upper left, as a tiny picture to be stretched. */
+function glow(color: string): string {
+  return (glows[color] ||= (() => {
+    const { canvas, ctx } = newCanvas(96, 54);
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 96, 54);
+    ctx.globalCompositeOperation = "destination-in"; // keeps the colour where the light is
+    ctx.setTransform(84, 0, 0, 42, 12, 12);
+    const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    light.addColorStop(0, "#000");
+    light.addColorStop(1, "transparent");
+    ctx.fillStyle = light;
+    ctx.fillRect(-1, -1, 3, 3);
+    return canvas.toDataURL();
+  })());
 }
 
 function dimmed(source: HTMLCanvasElement): HTMLCanvasElement {
