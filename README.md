@@ -33,9 +33,12 @@ npm run shots      # walks through the preview and saves screenshots
 | OK | Enter |
 | Hold OK (rearrange apps) | Hold Enter |
 | Back | Backspace or Escape |
+| CH up / down | Page Up / Page Down |
+| Channel numbers | Number keys (99 shows the no-signal screen) |
+| Guide / Info | G / I |
 
 For SF Pro run `npm run fonts` (see `fonts-local/README.md`); for tvOS app icons run
-`npm run icons` (see `icons-local/README.md`).
+`npm run icons`, and for channel logos `npm run logos` (see `icons-local/README.md`).
 
 ## Build for the TV
 
