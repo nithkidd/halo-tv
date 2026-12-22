@@ -6,8 +6,6 @@ export interface Live {
   current: Channel;
   favourites: string[];
   recent: string[];
-  /** Gap-free, see fillGaps. */
-  programmes(channel: Channel, from: number, to: number): Programme[];
   now(channel: Channel): { now?: Programme; next?: Programme };
   tune(channel: Channel): void;
   toggleFavourite(channel: Channel): void;

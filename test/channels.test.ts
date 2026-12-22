@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { elapsed, fillGaps, pick, programmeAt, stepChannel, toggled } from "../src/engine/channels.ts";
+import { elapsed, pick, programmeAt, stepChannel, toggled } from "../src/engine/channels.ts";
 
 const channels = ["a", "b", "c"].map((id, i) => ({ id, name: id, number: i + 1, color: "#000" }));
 const [a, b, c] = channels as [(typeof channels)[0], (typeof channels)[0], (typeof channels)[0]];
@@ -18,19 +18,11 @@ test("favourites keep their order and drop channels that are gone", () => {
   assert.deepEqual(toggled(["a", "b"], "a"), ["b"]);
 });
 
-test("guide has no holes", () => {
-  const show = { title: "News", start: 1.5 * H, end: 2 * H };
-  const filled = fillGaps([show], 0.5 * H, 4 * H);
-  assert.equal(filled[0]!.start, 0.5 * H);
-  assert.equal(filled[filled.length - 1]!.end, 4 * H);
-  filled.slice(1).forEach((p, i) => assert.equal(p.start, filled[i]!.end));
-  assert.equal(programmeAt(filled, 1.6 * H), show);
-  assert.equal(programmeAt(filled, 3 * H)!.title, "");
-});
-
-test("guide keeps a programme that began earlier", () => {
-  const show = { title: "Film", start: 0, end: 2 * H };
-  assert.deepEqual(fillGaps([show], H, 2 * H), [show]);
+test("knows what is on, also when the station says nothing", () => {
+  const show = { title: "News", start: 1 * H, end: 2 * H };
+  assert.equal(programmeAt([show], 1.5 * H), show);
+  assert.equal(programmeAt([show], 2 * H), undefined);
+  assert.equal(programmeAt([], H), undefined);
 });
 
 test("progress stays between nothing and all", () => {

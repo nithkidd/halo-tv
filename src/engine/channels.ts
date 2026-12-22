@@ -1,8 +1,5 @@
 import type { Channel, Programme } from "../platform/types";
 
-const HOUR = 3_600_000;
-export const HALF_HOUR = HOUR / 2;
-
 /** The next channel up or down, wrapping round at the ends. */
 export function stepChannel(channels: Channel[], current: Channel, step: 1 | -1): Channel {
   const i = channels.findIndex((c) => c.id === current.id);
@@ -16,30 +13,6 @@ export function pick(channels: Channel[], ids: string[]): Channel[] {
 
 export function toggled(ids: string[], id: string): string[] {
   return ids.indexOf(id) >= 0 ? ids.filter((i) => i !== id) : ids.concat(id);
-}
-
-/**
- * Covers `from` to `to` without gaps: where the station sends nothing there are
- * untitled hour-long stand-ins, so the guide can still be moved through.
- */
-export function fillGaps(programmes: Programme[], from: number, to: number): Programme[] {
-  const filled: Programme[] = [];
-  let time = from;
-  const fillTo = (end: number) => {
-    while (time < end) {
-      const stop = Math.min(end, Math.floor(time / HOUR) * HOUR + HOUR);
-      filled.push({ title: "", start: time, end: stop });
-      time = stop;
-    }
-  };
-  programmes.forEach((p) => {
-    if (p.end <= time || p.start >= to) return;
-    fillTo(p.start);
-    filled.push(p);
-    time = p.end;
-  });
-  fillTo(to);
-  return filled;
 }
 
 export function programmeAt(programmes: Programme[], time: number): Programme | undefined {

@@ -160,9 +160,9 @@ async function walkLiveTv() {
   check("CH up twice", await banner(), "3 CNC");
 
   await press("Enter", "ArrowRight");
-  await shot("8-live-mini-guide");
+  await shot("8-live-strip");
   await press("Enter");
-  check("chosen in mini guide", await banner(), "4 Hang Meas HDTV");
+  check("chosen in the strip", await banner(), "4 Hang Meas HDTV");
 
   await press("ArrowLeft");
   await page.keyboard.down("Enter");
@@ -174,11 +174,8 @@ async function walkLiveTv() {
   await press("Backspace");
   check("list closes", await on(".list"), false);
 
-  await press("ArrowUp", "ArrowDown", "ArrowDown", "ArrowRight");
-  await shot("10-live-guide");
-  check("one block focused", await page.$$eval(".guide-block.is-focused", (n) => n.length), 1);
-  for (let i = 0; i < 12; i++) await press("ArrowRight", i % 2 ? "ArrowUp" : "ArrowDown");
-  check("still one after moving ahead", await page.$$eval(".guide-block.is-focused", (n) => n.length), 1);
+  await press("g");
+  check("Guide button opens the list", await on(".list"), true);
   await press("Backspace", "ArrowDown");
   await shot("11-live-info");
   await press("Backspace");
@@ -269,13 +266,11 @@ async function walkPretendTv() {
   check("named by hand", await banner(), "Channel 44,CTN");
   await shot("16-tv-named");
 
-  await press("ArrowUp");
-  await wait(100);
-  check("picture in the guide", await last(), "show 1360px 60px 480px 270px");
-  await shot("17-tv-guide");
+  await wait(4000); // the banner goes away
+  await press("Enter");
+  await shot("17-tv-strip");
+  check("strip names the channel", await page.$eval(".strip-heading", (n) => n.textContent), "CTN");
   await press("Backspace");
-  await wait(100);
-  check("picture is full again", await last(), "show 0px 0px 1920px 1080px");
   await press("8", "0", "Enter");
   await page.waitForSelector(".live.is-lost", { timeout: 4000 });
   await press("Backspace");

@@ -1,5 +1,5 @@
 import { el } from "../ui/dom";
-import { logoCard, progressBar, span, text, title } from "./parts";
+import { logoCard, progressBar, span, text } from "./parts";
 import type { Live, Overlay } from "./types";
 
 /** Channel, what is on and what is next. The info version stays, with a favourite button. */
@@ -14,7 +14,7 @@ export function banner(live: Live, info: boolean): Overlay {
     const main = el("banner-main", node);
     if (now?.title) {
       text("banner-channel", `${channel.number}   ${channel.name}`, main);
-      text("banner-title", title(now), main);
+      text("banner-title", now.title, main);
     } else {
       const number = `Channel ${channel.number}`;
       text("banner-channel", channel.name === number ? "Live TV" : number, main);

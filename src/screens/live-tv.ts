@@ -1,7 +1,6 @@
-import { fillGaps, HALF_HOUR, pick, programmeAt, stepChannel, toggled } from "../engine/channels";
+import { pick, programmeAt, stepChannel, toggled } from "../engine/channels";
 import { load, save } from "../engine/store";
 import { banner } from "../live/banner";
-import { guide } from "../live/guide";
 import { list } from "../live/list";
 import { text } from "../live/parts";
 import { strip } from "../live/strip";
@@ -12,6 +11,7 @@ import { el, toast } from "../ui/dom";
 const TUNE_MS = 200; // holding CH skips past channels without tuning to each
 const DIGITS_MS = 1600;
 const RECENT = 8;
+const NEXT_MS = 6 * 3_600_000; // how far ahead to look for what comes next
 const FADE_MS = 350; // as in live.css
 
 export interface LiveTv {
@@ -32,7 +32,7 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
   const digits = el("video-glass digits", root);
 
   let open = false;
-  let views: { banner: Overlay; info: Overlay; strip: Overlay; list: Overlay; guide: Overlay };
+  let views: { banner: Overlay; info: Overlay; strip: Overlay; list: Overlay };
   let live: Live;
   let overlay: Overlay | undefined;
   let hideTimer = 0;
@@ -51,10 +51,9 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
       current: pick(channels, (watching ? [watching] : []).concat(recent))[0] || (channels[0] as Channel),
       favourites: load("favourites", []),
       recent,
-      programmes: (channel, from, to) => fillGaps(tuner.programmes(channel.id, from, to), from, to),
       now(channel) {
         const time = Date.now();
-        const all = live.programmes(channel, time, time + 12 * HALF_HOUR);
+        const all = tuner.programmes(channel.id, time, time + NEXT_MS);
         const now = programmeAt(all, time);
         return { now, next: now && programmeAt(all, now.end) };
       },
@@ -71,18 +70,13 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
         toast(stage, `Channel ${live.current.number} is now ${name.name}`);
       },
     };
-    views = { banner: banner(live, false), info: banner(live, true), strip: strip(live), list: list(live), guide: guide(live, stage) };
+    views = { banner: banner(live, false), info: banner(live, true), strip: strip(live), list: list(live) };
     Object.values(views).forEach((v) => root.append(v.node));
   }
 
   function show(next?: Overlay): void {
     if (overlay !== next) overlay?.node.classList.remove("is-on");
     overlay = next;
-    const small = next === views.guide;
-    if (small !== root.classList.contains("is-guide")) {
-      root.classList.toggle("is-guide", small);
-      if (open) tuner.shrink(small);
-    }
     if (next) {
       next.show();
       next.node.classList.add("is-on");
@@ -153,7 +147,7 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
     }
     if (key === "channel-up") return tune(stepChannel(live.channels, live.current, 1));
     if (key === "channel-down") return tune(stepChannel(live.channels, live.current, -1));
-    if (key === "guide") return show(overlay === views.guide ? undefined : views.guide);
+    if (key === "channels") return show(overlay === views.list ? undefined : views.list);
     if (key === "info") return show(overlay === views.info ? undefined : views.info);
     if (overlay?.onKey(key)) {
       if (overlay) stayAwake();
@@ -161,7 +155,7 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
     }
     if (key === "back") return overlay && overlay !== views.banner ? show() : close();
     if (key === "hold") return live.toggleFavourite(live.current);
-    if (key === "up") return show(overlay === views.info ? undefined : views.guide);
+    if (key === "up") return overlay === views.info ? show() : undefined;
     if (overlay && overlay !== views.banner) return;
     if (key === "ok") return root.classList.contains("is-lost") ? tune(live.current) : show(views.strip);
     if (key === "left") return show(views.list);

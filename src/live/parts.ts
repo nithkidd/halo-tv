@@ -39,4 +39,3 @@ export function span(p: Programme): string {
   return `${time(p.start)} – ${time(p.end)}`;
 }
 
-export const title = (p?: Programme): string => p?.title || "No programme information";

@@ -1,28 +1,39 @@
 import type { Channel } from "../platform/types";
 import { el } from "../ui/dom";
-import { logoCard, text, title } from "./parts";
+import { logoCard, text } from "./parts";
 import type { Live, Overlay } from "./types";
 
 const STEP = 300;
 const VISIBLE = 6;
 
-/** Mini guide: a row of channels along the bottom while the picture keeps playing. */
+/** A row of channels along the bottom while the picture keeps playing. */
 export function strip(live: Live): Overlay {
   const node = el("strip");
   const heading = el("strip-heading", node);
   const row = el("strip-row", node);
-  let cards: HTMLElement[] = [];
+  let cards: HTMLElement[] = []; // by index, with holes
   let index = 0;
 
   const selected = () => live.channels[index] as Channel;
 
+  /** Builds a card when it first comes near; with 80 channels, all at once takes too long. */
+  function build(i: number): void {
+    const channel = live.channels[i];
+    if (!channel || cards[i]) return;
+    const card = (cards[i] = el("strip-card", row));
+    card.style.left = i * STEP + "px";
+    logoCard(channel, card);
+    text("strip-label", `${channel.number}   ${channel.name}`, card);
+  }
+
   function focus(next: number): void {
     cards[index]?.classList.remove("is-focused");
     index = next;
-    cards[index]?.classList.add("is-focused");
     const first = Math.max(0, Math.min(index - 2, live.channels.length - VISIBLE));
+    for (let i = first - 1; i <= first + VISIBLE; i++) build(i);
+    cards[index]?.classList.add("is-focused");
     row.style.transform = `translate3d(${-first * STEP}px, 0, 0)`;
-    heading.textContent = title(live.now(selected()).now);
+    heading.textContent = live.now(selected()).now?.title || selected().name;
   }
 
   return {
@@ -30,13 +41,7 @@ export function strip(live: Live): Overlay {
     timeout: 10_000,
     show() {
       row.innerHTML = "";
-      cards = live.channels.map((channel, i) => {
-        const card = el("strip-card", row);
-        card.style.left = i * STEP + "px";
-        logoCard(channel, card);
-        text("strip-label", `${channel.number}   ${channel.name}`, card);
-        return card;
-      });
+      cards = [];
       focus(live.channels.indexOf(live.current));
     },
     onKey(key) {

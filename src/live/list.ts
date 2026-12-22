@@ -1,7 +1,7 @@
 import { pick } from "../engine/channels";
 import type { Channel } from "../platform/types";
 import { el } from "../ui/dom";
-import { logoCard, text, title } from "./parts";
+import { logoCard, text } from "./parts";
 import type { Live, Overlay } from "./types";
 
 const ROW = 104;
@@ -47,7 +47,7 @@ export function list(live: Live): Overlay {
     text("list-name", tab === RENAME ? channel.name : `${channel.number}   ${channel.name}`, words);
     const { now } = live.now(channel);
     if (tab === RENAME) text("list-now dimmed", `Name for channel ${live.current.number}`, words);
-    else if (now?.title) text("list-now dimmed", title(now), words);
+    else if (now?.title) text("list-now dimmed", now.title, words);
     if (live.favourites.indexOf(channel.id) >= 0) text("list-mark", "★", row);
   }
 

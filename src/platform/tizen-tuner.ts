@@ -22,15 +22,14 @@ export interface TunerApi {
 }
 
 const FULL = ["0px", "0px", "1920px", "1080px"];
-const CORNER = ["1360px", "60px", "480px", "270px"]; // same place as in live.css
 const MOST = 1000; // channels
 
 const idOf = (c: TizenChannel) => `${c.major}-${c.minor}`;
 
 /** The TV's own tuner. Its picture lies behind the page, which must be see-through there. */
 export function tizenTuner(tv: TunerApi, appId: string): Tuner {
-  const place = (rect: string[]) =>
-    new Promise<void>((resolve, reject) => tv.tvwindow.show(() => resolve(), reject, rect, "MAIN", "BEHIND"));
+  const showPicture = () =>
+    new Promise<void>((resolve, reject) => tv.tvwindow.show(() => resolve(), reject, FULL, "MAIN", "BEHIND"));
 
   return {
     appId,
@@ -51,15 +50,12 @@ export function tizenTuner(tv: TunerApi, appId: string): Tuner {
       }
     },
     async tune(id) {
-      await place(FULL);
+      await showPicture();
       const [major, minor] = id.split("-").map(Number) as [number, number];
       // Only the numbers: given the whole channel object, this TV finds nothing.
       await new Promise<void>((resolve, reject) =>
         tv.tvchannel.tune({ major, minor }, { onsuccess: resolve, onnosignal: () => reject(new Error("No signal")) }, reject, "MAIN"),
       );
-    },
-    shrink(small) {
-      place(small ? CORNER : FULL).catch((e) => console.warn("Picture did not move", e));
     },
     stop() {
       tv.tvwindow.hide(() => {}, (e) => console.warn("Picture did not close", e), "MAIN");

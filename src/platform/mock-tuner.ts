@@ -50,7 +50,6 @@ export function mockTuner(appId: string): Tuner {
       if (id === NO_SIGNAL) throw new Error("No signal");
     },
     current: () => undefined,
-    shrink() {},
     stop() {},
     names: known,
     rename: (channel, { name, logo, color }) => void Object.assign(channel, { name, logo, color }),

@@ -19,10 +19,7 @@
   width: 1920px;
   height: 1080px;
   overflow: hidden;
-  transform-origin: 0 0;
-  transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1), border-radius 0.5s;
 }
-.live.is-guide .live-screen { transform: translate3d(1360px, 60px, 0) scale(0.25); border-radius: 104px; }
 
 .live-lost {
   display: none;
@@ -106,7 +103,7 @@
 .banner-side { flex: none; max-width: 420px; padding-right: 16px; }
 .banner-next { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* --- Mini guide --- */
+/* --- Channel strip --- */
 .strip {
   position: absolute;
   z-index: 2;
@@ -166,42 +163,6 @@
 .list-now { font: 500 24px/36px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .list-mark { color: #ffb300; margin-left: 12px; }
 .list-empty { padding: 120px 40px; text-align: center; }
-
-/* --- Full guide: lies under the picture, which shrinks to uncover it --- */
-.guide {
-  width: 1920px;
-  height: 1080px;
-  background: linear-gradient(#23263a, #0d0e16);
-  visibility: hidden;
-  transition: visibility 0s 0.5s;
-}
-.guide.is-on { visibility: visible; transition: none; }
-.guide-about { position: absolute; left: 80px; top: 96px; width: 1200px; }
-.guide-about > div:first-child { white-space: pre; }
-.guide-title { font: var(--title-1); line-height: 116px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.guide-times { position: absolute; left: 400px; top: 372px; }
-.guide-time { position: absolute; white-space: nowrap; font: var(--caption); }
-.guide-window { position: absolute; left: 80px; top: 428px; width: 1760px; height: 652px; overflow: hidden; }
-.guide-rows { position: relative; will-change: transform; transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1); }
-.guide-row { position: absolute; left: 0; width: 1760px; height: 96px; }
-.guide-row .logo-card { position: absolute; left: 76px; width: 160px; height: 96px; border-radius: 20px; }
-.guide-row .logo-name { font-size: 20px; line-height: 24px; }
-.guide-number { line-height: 96px; }
-.guide-block {
-  position: absolute;
-  top: 0;
-  height: 96px;
-  padding: 0 24px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.08);
-  line-height: 96px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.guide-block.is-now { background: rgba(255, 255, 255, 0.17); }
-.guide-block.is-focused { background: #fff; color: #111; }
-.guide-now { position: absolute; top: 0; width: 3px; margin-left: -1px; background: #ff453a; }
 
 /* --- Typed channel number --- */
 .digits {

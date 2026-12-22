@@ -21,14 +21,12 @@ export interface Tuner {
   readonly picture: HTMLElement;
   /** Sorted by number. */
   channels(): Promise<Channel[]>;
-  /** What is on between two times (ms), in order. Empty if the station sends no guide. */
+  /** What is on between two times (ms), in order. Empty if the station does not say. */
   programmes(channelId: string, from: number, to: number): Programme[];
   /** The channel the TV itself was last on, if it says. */
   current(): string | undefined;
   /** Rejects when there is no signal. */
   tune(channelId: string): Promise<void>;
-  /** Moves the picture into the guide's corner or back to the full screen. */
-  shrink(small: boolean): void;
   stop(): void;
   /** Present when the station names are missing: names to choose from, and how to give one. */
   names?: Channel[];
@@ -65,6 +63,6 @@ export interface AppInfo {
 /** "hold" is a long press on OK; "ok" fires on release of a short one. */
 export type Key =
   | "up" | "down" | "left" | "right" | "ok" | "hold" | "back"
-  | "channel-up" | "channel-down" | "guide" | "info"
+  | "channel-up" | "channel-down" | "channels" | "info"
   | Digit;
 export type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
