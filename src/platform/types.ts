@@ -1,0 +1,25 @@
+/** Everything Halo needs from the machine it runs on. Screens use only this. */
+export interface Platform {
+  readonly name: "tizen" | "mock";
+  apps(): Promise<AppInfo[]>;
+  /** Resolves once the other app has been asked to open. */
+  launch(id: string): Promise<void>;
+  /** Called with the remote's buttons, already translated. */
+  onKey(handler: (key: Key) => void): void;
+  /** Called when Halo is visible again after another app was in front. */
+  onResume(handler: () => void): void;
+}
+
+export interface AppInfo {
+  id: string;
+  name: string;
+  /** URL of an image. */
+  icon?: string;
+  /** Inline SVG markup, used by the preview's stand-in apps. */
+  svg?: string;
+  /** Two CSS colours for the tile background. */
+  colors: [string, string];
+}
+
+/** "hold" is a long press on OK; "ok" fires on release of a short one. */
+export type Key = "up" | "down" | "left" | "right" | "ok" | "hold" | "back";
