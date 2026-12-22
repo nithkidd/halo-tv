@@ -1,6 +1,10 @@
 interface Saved {
   /** App ids in home-screen order; the first six are the dock. */
   order: string[];
+  /** Channel ids. */
+  favourites: string[];
+  /** Channel ids, the last watched first. */
+  recent: string[];
 }
 
 export function load<K extends keyof Saved>(key: K, fallback: Saved[K]): Saved[K] {
