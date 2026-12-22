@@ -1,7 +1,7 @@
 import { newCanvas } from "../engine/glass";
 import { el } from "../ui/dom";
 import { drawWallpaper } from "../ui/wallpaper";
-import { known } from "./names";
+import { known, look } from "./names";
 import type { Channel, Inputs, Programme, Tuner } from "./types";
 
 const HALF_HOUR = 30 * 60_000;
@@ -52,7 +52,7 @@ export function mockTuner(appId: string): Tuner {
     current: () => undefined,
     stop() {},
     names: known,
-    rename: (channel, { name, logo, color }) => void Object.assign(channel, { name, logo, color }),
+    rename: (channel, name) => void Object.assign(channel, look(name)),
   };
 }
 

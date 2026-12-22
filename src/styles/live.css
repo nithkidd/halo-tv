@@ -100,6 +100,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.banner-about { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .banner-time { display: flex; align-items: center; margin-top: 6px; }
 .banner-time .progress { margin-right: 24px; }
 .banner-side { flex: none; max-width: 420px; padding-right: 16px; }

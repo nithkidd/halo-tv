@@ -7,7 +7,7 @@ declare const __LOGOS__: Record<string, string>;
 declare const __MY_CHANNELS__: Record<string, string>;
 
 /** Channels Halo knows by name. They have no number until one is given that name. */
-export const known: Channel[] = list.map((c) => ({ id: c.id, name: c.name, color: c.color, number: 0, logo: __LOGOS__[c.id] }));
+export const known: Channel[] = list.map((c) => ({ id: c.id, name: c.name, color: c.color, card: c.card, about: c.about, number: 0, logo: __LOGOS__[c.id] }));
 
 /** Analogue stations send no name, so it comes from the owner, or is just the number. */
 export function named(id: string, number: number, sent = ""): Channel {
@@ -21,6 +21,7 @@ export function rename(channel: Channel, name: Channel): void {
   Object.assign(channel, look(name));
 }
 
-function look({ name, logo, color }: Channel): Pick<Channel, "name" | "logo" | "color"> {
-  return { name, logo, color };
+/** Everything that comes with a name. */
+export function look({ name, logo, color, card, about }: Channel): Partial<Channel> {
+  return { name, logo, color, card, about };
 }

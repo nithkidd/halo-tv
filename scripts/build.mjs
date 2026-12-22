@@ -51,9 +51,9 @@ if (existsSync(logoDir)) {
   for (const file of readdirSync(logoDir)) logos[file.replace(".webp", "")] = `channels/${file}`;
 }
 
-/** Which name belongs to which channel number, e.g. {"7": "ctn"}; optional. */
+/** Which name belongs to which channel number, e.g. {"7": "ctn"}; optional, and not in the test pictures. */
 const myChannels = join(pictures, "my-channels.json");
-const channelNames = existsSync(myChannels) ? JSON.parse(readFileSync(myChannels, "utf8")) : {};
+const channelNames = existsSync(myChannels) && target !== "shots" ? JSON.parse(readFileSync(myChannels, "utf8")) : {};
 
 async function copyStatic() {
   if (existsSync(logoDir)) await cp(logoDir, join(outdir, "channels"), { recursive: true });

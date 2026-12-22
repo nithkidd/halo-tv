@@ -47,7 +47,7 @@ export function list(live: Live): Overlay {
     text("list-name", tab === RENAME ? channel.name : `${channel.number}   ${channel.name}`, words);
     const { now } = live.now(channel);
     if (tab === RENAME) text("list-now dimmed", `Name for channel ${live.current.number}`, words);
-    else if (now?.title) text("list-now dimmed", now.title, words);
+    else if (now?.title || channel.about) text("list-now dimmed", now?.title || channel.about || "", words);
     if (live.favourites.indexOf(channel.id) >= 0) text("list-mark", "★", row);
   }
 

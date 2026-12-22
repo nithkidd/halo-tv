@@ -24,7 +24,7 @@ export function banner(live: Live, info: boolean): Overlay {
       const row = el("banner-time", main);
       progressBar(now, row);
       text("dimmed", span(now), row);
-    }
+    } else if (channel.about) text("banner-about dimmed", channel.about, main);
     const side = el("banner-side", node);
     if (info) {
       const favourite = live.favourites.indexOf(channel.id) >= 0;

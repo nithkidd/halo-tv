@@ -67,6 +67,10 @@ export interface Channel {
   name: string;
   logo?: string;
   color: string;
+  /** Behind the logo; white unless given. */
+  card?: string;
+  /** What the channel shows, in a few words. */
+  about?: string;
 }
 
 export interface Programme {

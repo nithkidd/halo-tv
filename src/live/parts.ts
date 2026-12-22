@@ -8,7 +8,7 @@ export function text(className: string, content: string, parent: HTMLElement): H
   return node;
 }
 
-/** The logo on a white card, or the name on the channel's colour. */
+/** The logo on its card, or the name on the channel's colour. */
 export function logoCard(channel: Channel, parent: HTMLElement): HTMLElement {
   const card = el("logo-card", parent);
   const name = () => {
@@ -20,6 +20,7 @@ export function logoCard(channel: Channel, parent: HTMLElement): HTMLElement {
     name();
     return card;
   }
+  if (channel.card) card.style.background = channel.card;
   const img = card.appendChild(new Image());
   img.onerror = name;
   img.src = channel.logo;
