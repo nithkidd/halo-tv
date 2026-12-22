@@ -1,18 +1,9 @@
 /* The TV is slow to paint but quick to move and fade what it has painted. Whatever
    animates is therefore its own layer (will-change) and never needs repainting. */
-:root { --slide: 0.34s cubic-bezier(0.22, 0.9, 0.3, 1); }
+:root { --slide: 0.26s cubic-bezier(0.22, 0.9, 0.3, 1); }
 .wallpaper-soft { width: 1920px; height: 1080px; opacity: 0; will-change: opacity; transition: opacity var(--slide); }
 .is-scrolled .wallpaper-soft { opacity: 1; }
 .is-scrolled .shelf, .is-scrolled .clock-pane { opacity: 0; }
-
-.bloom {
-  width: 1440px;
-  height: 810px;
-  opacity: 0;
-  will-change: opacity;
-  transition: opacity 0.6s;
-}
-.bloom.is-on { opacity: 0.42; }
 
 .shelf {
   left: var(--safe-x);
@@ -43,7 +34,7 @@
   width: 260px;
   height: 156px;
   will-change: transform;
-  transition: transform 0.24s cubic-bezier(0.25, 1.25, 0.45, 1);
+  transition: transform 0.18s cubic-bezier(0.25, 1.25, 0.45, 1);
 }
 .tile-shadow {
   position: absolute;
@@ -53,8 +44,10 @@
   height: 142px;
   border-radius: var(--tile-radius);
   box-shadow: 0 26px 44px rgba(0, 0, 0, 0.55);
-  opacity: 0;
-  will-change: opacity;
+  /* Unseen but not 0, and "transform": so the TV paints it once and keeps it, instead of
+     painting it again on every button press. The same goes for the sheen. */
+  opacity: 0.01;
+  will-change: transform, opacity;
   transition: opacity 0.2s;
 }
 .tile.is-focused .tile-shadow, .tile.is-focused .tile-sheen { opacity: 1; }
@@ -96,8 +89,8 @@
   height: 100%;
   border-radius: var(--tile-radius);
   background: radial-gradient(208px 125px at 50% 0, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
-  opacity: 0;
-  will-change: opacity;
+  opacity: 0.01;
+  will-change: transform, opacity;
   transition: opacity 0.2s;
 }
 .tile-edge {
@@ -135,8 +128,8 @@
 
 /* --- Launch ------------------------------------------------------------- */
 .launch {
-  width: 1920px;
-  height: 1080px;
+  width: 960px; /* half the screen, see ui/launch.ts */
+  height: 540px;
   transform-origin: 0 0;
   opacity: 0.01; /* at 0 the TV would not paint it ahead */
   will-change: transform, opacity;
@@ -148,9 +141,9 @@
 .launch-back.is-bottom { bottom: 0; }
 .launch-back { opacity: 0; transition: opacity 0.05s; }
 .launch.is-open .launch-back { opacity: 1; transition: opacity 0.1s linear 0.24s; }
-/* "transform" has them painted at full size even while they are as small as the tile. */
+/* "transform" has them painted at that size even while they are as small as the tile. */
 .launch-face, .launch-back { position: absolute; width: 100%; will-change: transform, opacity; }
-.launch-back { height: 180px; }
+.launch-back { height: 90px; }
 /* Round like the tile when the whole view is as small as one; ui/launch.ts scales it. */
-.launch-face { height: 100%; overflow: hidden; border-radius: 192px / 180px; }
-.launch .tile-glyph b { font-size: 498px; }
+.launch-face { height: 100%; overflow: hidden; border-radius: 96px / 90px; }
+.launch .tile-glyph b { font-size: 249px; }

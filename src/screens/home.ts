@@ -42,11 +42,6 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   };
   let { sharp: wallpaper, soft } = paint();
   stage.append(wallpaper);
-  const blooms = [new Image(), new Image()];
-  blooms.forEach((n) => {
-    n.className = "layer bloom";
-    stage.append(n);
-  });
   stage.append(soft);
 
   // --- Glass, baked for the resting and the scrolled position
@@ -196,7 +191,6 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     shelf.textContent = tile.app.name;
     clearTimeout(restTimer);
     restTimer = window.setTimeout(() => {
-      bloom(tile.app);
       if (!launcher.isOpen()) launcher.prepare(tile.app, corner(tile));
     }, REST_MS);
     scrollTo(scrollFor(index, tiles.length));
@@ -204,15 +198,6 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
 
   /** Where a tile rests on the screen. */
   const corner = (tile: Tile) => ({ x: tile.x, y: tile.y - scrolled });
-
-  /** Cross-fades a wash of the app's colour over the wallpaper. */
-  function bloom(app: AppInfo): void {
-    const [next, previous] = blooms as [HTMLImageElement, HTMLImageElement];
-    next.src = glow(app.colors[0]);
-    next.classList.add("is-on");
-    previous.classList.remove("is-on");
-    blooms.reverse();
-  }
 
   function setEditing(on: boolean): void {
     editing = on;
@@ -337,25 +322,6 @@ function scrollFor(index: number, count: number): number {
   const centred = position(index).y + 78 - 540;
   const end = position(count - 1).y + ROW - 1080;
   return Math.max(GRID_SCROLL, Math.min(centred, end));
-}
-
-const glows: Record<string, string> = {};
-
-/** Light from the upper left, as a tiny picture to be stretched. */
-function glow(color: string): string {
-  return (glows[color] ||= (() => {
-    const { canvas, ctx } = newCanvas(96, 54);
-    ctx.fillStyle = color;
-    ctx.fillRect(0, 0, 96, 54);
-    ctx.globalCompositeOperation = "destination-in"; // keeps the colour where the light is
-    ctx.setTransform(84, 0, 0, 42, 12, 12);
-    const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    light.addColorStop(0, "#000");
-    light.addColorStop(1, "transparent");
-    ctx.fillStyle = light;
-    ctx.fillRect(-1, -1, 3, 3);
-    return canvas.toDataURL();
-  })());
 }
 
 function dimmed(source: HTMLCanvasElement): HTMLCanvasElement {
