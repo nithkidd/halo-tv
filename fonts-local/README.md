@@ -3,9 +3,7 @@
 Halo uses SF Pro when it finds it here, and Inter when it does not. Git ignores
 everything in this folder except this file.
 
-1. Download SF Pro (and New York, optional) from https://developer.apple.com/fonts/
-2. Open the .dmg and the .pkg inside it with 7-Zip.
-3. Put these files in this folder:
-   - `SF-Pro.ttf`: the interface font
-   - `NewYork.ttf`: serif accents (optional)
-4. Run `npm run dev` again.
+1. From https://developer.apple.com/fonts/ download **SF Pro** (`SF-Pro.dmg`) and,
+   optionally, **New York** (`NY.dmg`). Leave them in your Downloads folder.
+2. Install [7-Zip](https://www.7-zip.org) if you do not have it.
+3. Run `npm run fonts`, then restart `npm run dev`.
