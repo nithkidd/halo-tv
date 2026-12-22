@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://halo.local/home" version="0.1.0" viewmodes="maximized">
+  <name>Halo</name>
+  <tizen:application id="HaloTvHome.Halo" package="HaloTvHome" required_version="6.0" />
+  <content src="index.html" />
+  <icon src="icon.png" />
+  <tizen:profile name="tv-samsung" />
+  <tizen:privilege name="http://tizen.org/privilege/application.info" />
+  <tizen:privilege name="http://tizen.org/privilege/application.launch" />
+  <tizen:privilege name="http://tizen.org/privilege/tv.window" />
+  <tizen:privilege name="http://tizen.org/privilege/tv.channel" />
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice" />
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" />
+</widget>

@@ -43,12 +43,12 @@ For SF Pro run `npm run fonts` (see `fonts-local/README.md`); for tvOS app icons
 ## Build for the TV
 
 ```bash
-npm run build:tv   # builds the app files into dist/tv (packaging comes later)
+npm run tv -- 192.168.0.10   # the TV's address; builds, signs, installs and opens Halo
 ```
 
-Signing and installing the `.wgt` needs Samsung's Tizen tooling and a developer
-certificate; see `docs/` (added as those phases land). Signing material is **never**
-committed — see `.gitignore`.
+This needs Samsung's Tizen Studio, Developer Mode on the TV, and a Samsung certificate
+profile called `Halo` that includes the TV's id. Halo is installed as an ordinary app and
+can be deleted like one. Signing material is **never** committed — see `.gitignore`.
 
 ## Status
 
