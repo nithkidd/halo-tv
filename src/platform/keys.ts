@@ -4,7 +4,7 @@ const HOLD_MS = 550;
 
 // Samsung's remote sends the same codes as a keyboard for arrows and Enter;
 // Back is 10009. On a laptop: Backspace or Escape for Back, Page Up/Down for
-// CH, G for the channel list, I for Info, + and - for volume and M for mute.
+// CH, G for the channel list, I for Info, S for Settings, C for Control Center, + and - for volume and M for mute.
 const codes: Record<number, Key> = {
   37: "left",
   38: "up",
@@ -29,6 +29,10 @@ const codes: Record<number, Key> = {
   77: "mute",
   457: "info",
   73: "info",
+  10133: "settings", // SETTINGS on the big remote; the small one's ⚙/123 never reaches an app
+  83: "settings",
+  10252: "control", // play/pause
+  67: "control",
 };
 for (let d = 0; d <= 9; d++) codes[48 + d] = codes[96 + d] = String(d) as Digit; // row and number pad
 

@@ -236,11 +236,21 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
       return platform.volume && changeVolume(platform.volume, key);
     }
     const screen = opened();
-    if (screen) return screen.onKey(key);
+    if (screen) {
+      // Over a picture the TV's own settings are of more use, and it stays on.
+      if (key === "settings" && screen.appId !== platform.settingsId) return void platform.system?.open.picture?.().catch((e) => console.error("TV settings did not open", e));
+      return screen.onKey(key);
+    }
     if (launcher.isOpen()) {
       if (key === "back") launcher.close();
       return;
     }
+    if (key === "settings") {
+      control.close();
+      if (editing) setEditing(false);
+      return openTile((a) => a.id === platform.settingsId);
+    }
+    if (key === "control" && !editing) return control.isOpen() ? control.close() : control.open();
     if (control.isOpen()) return control.onKey(key);
     if (editing && (key === "ok" || key === "back")) return setEditing(false);
     if (key === "hold") return setEditing(true);

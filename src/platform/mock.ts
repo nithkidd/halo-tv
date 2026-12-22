@@ -63,7 +63,7 @@ export const mockPlatform: Platform = {
     powerOff: () => Promise.resolve(),
     sleepIn: () => Promise.resolve(),
     network: () => Promise.resolve({ name: "Home", connected: true }),
-    open: { quick: () => Promise.resolve(), speakers: () => Promise.resolve(), network: () => Promise.resolve() },
+    open: { picture: () => Promise.resolve(), sound: () => Promise.resolve(), game: () => Promise.resolve(), speakers: () => Promise.resolve(), network: () => Promise.resolve() },
   },
   about: () => Promise.resolve([["Halo", "Preview"], ["TV", "Your laptop"]]),
   onResume() {}, // nothing ever covers the preview; Back closes the fake app

@@ -2,7 +2,7 @@ import { DARK_GLASS, type Backdrop, type Rect } from "../engine/glass";
 import { nearest } from "../engine/nearest";
 import { load } from "../engine/store";
 import { logoCard, text } from "../live/parts";
-import type { Channel, Key, Platform } from "../platform/types";
+import type { Channel, Key, Platform, System } from "../platform/types";
 import { el } from "../ui/dom";
 import { glassPane, type GlassPane } from "../ui/glass-pane";
 import { setSymbol, type SymbolName } from "../ui/symbols";
@@ -154,7 +154,7 @@ export function controlCenter(
     close();
     action();
   };
-  const samsung = (name: string, screen: "quick" | "speakers" | "network") => {
+  const samsung = (name: string, screen: keyof System["open"]) => {
     const show = system?.open[screen];
     return show && leaveFor(() => actions.leave(name, show));
   };
@@ -216,7 +216,7 @@ export function controlCenter(
     const meter = volumeMeter(fill.wide("control-volume", { step: (by) => stepVolume(volume, by), press: flip }), volume);
     const mute = fill.pill("silent", "Mute", flip);
     mute.classList.add("is-toggle");
-    const mode = samsung("Sound Mode", "quick");
+    const mode = samsung("Sound Mode", "sound");
     if (mode) fill.pill("sliders", "Sound Mode", mode);
     showVolume = () => {
       meter();
@@ -248,7 +248,7 @@ export function controlCenter(
           (e) => console.warn("The network is not known", e),
         );
     }
-    const picture = samsung("Picture Mode", "quick");
+    const picture = samsung("Picture Mode", "picture");
     if (picture) fill.pill("picture", "Picture Mode", picture);
     const output = samsung("Sound Output", "speakers");
     if (output) fill.pill("hifi", "Sound Output", output);
@@ -276,7 +276,7 @@ export function controlCenter(
       };
     }
   }
-  const game = samsung("Game Mode", "quick");
+  const game = samsung("Game Mode", "game");
   const circles: { symbol: SymbolName; name: string; press(): void }[] = [];
   if (game) circles.push({ symbol: "game", name: "Game Mode", press: game });
   if (actions.inputs) circles.push({ symbol: "plug", name: "Inputs", press: leaveFor(actions.inputs) });

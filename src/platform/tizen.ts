@@ -32,6 +32,7 @@ export interface TizenApi extends TunerApi, AudioApi {
 const LIVE_TV = "org.tizen.tv-viewer";
 const WATCHER = "HaloWatch1.Service"; // in watcher/, a separate app that need not be there
 const SETTINGS = "com.samsung.tv.coba.setting";
+const MENU = "org.tizen.menu"; // the same settings, laid over Halo
 const INPUTS = "halo.inputs"; // our own screen
 const IDLE_MS = 30_000;
 const liveTv: AppInfo = { id: LIVE_TV, name: "Live TV", colors: colorsFor(LIVE_TV), ...tvosArt(LIVE_TV, "Live TV") };
@@ -86,13 +87,14 @@ export function tizenPlatform(tizen: TizenApi): Platform {
     },
     onKey(handler) {
       // The TV keeps these to itself unless asked.
-      const keys = ["ChannelUp", "ChannelDown", "ChannelList", "Guide", "Info"].concat("0123456789".split(""));
+      const keys = ["ChannelUp", "ChannelDown", "ChannelList", "Guide", "Info", "Menu", "MediaPlayPause"].concat("0123456789".split(""));
       tizen.tvinputdevice.registerKeyBatch(keys, () => {}, (e) => console.warn("Some buttons are not available", e));
       listenForKeys(handler);
     },
     tuner: tizenTuner(tizen, LIVE_TV),
     volume: tizenVolume(tizen),
     settingsId: SETTINGS,
+    system: { open: { picture: () => new Promise((resolve, reject) => tizen.application.launch(MENU, resolve, reject)) } },
     about: () =>
       new Promise((resolve) => {
         const rows: [string, string][] = [["Halo", tizen.application.getCurrentApplication().appInfo.version || ""]];

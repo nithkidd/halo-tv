@@ -406,7 +406,7 @@ async function walkPretendTv() {
   check("says so", await page.$eval(".toast", (n) => n.textContent), "Channel 44 is now channel 12");
   await shot("30-tv-settings-channels");
   await press("Backspace", "Backspace", "ArrowDown", "Enter");
-  check("TV settings", await last(), "launch com.samsung.tv.coba.setting");
+  check("TV settings", await last(), "launch org.tizen.menu");
   await press("ArrowDown", "Enter");
   await wait(200);
   check("about", await page.$$eval(".menu-row", (n) => n.map((r) => r.textContent).join()), "TVUA43BU8100");
@@ -438,6 +438,16 @@ async function walkSettings() {
   await press("ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "Enter");
   await page.waitForSelector(".settings.is-on");
   check("opens", await title(), "Settings");
+  await press("Backspace");
+  await wait(900);
+  const controlOpen = () => page.$eval(".control", (n) => n.classList.contains("is-on"));
+  await press("KeyC");
+  check("play/pause opens Control Center", await controlOpen(), true);
+  await press("KeyC");
+  check("and closes it", await controlOpen(), false);
+  await press("KeyC", "KeyS");
+  await page.waitForSelector(".settings.is-on");
+  check("SETTINGS opens Settings", [await controlOpen(), await title()], "false,Settings");
   await shot("22-settings");
 
   await press("Enter");

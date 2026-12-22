@@ -126,7 +126,8 @@ export function mountSettings(stage: HTMLElement, platform: Platform, home: Home
   }
 
   function tvSettings(): void {
-    platform.launch(platform.settingsId).catch((e) => {
+    const menu = platform.system?.open.picture;
+    (menu ? menu() : platform.launch(platform.settingsId)).catch((e) => {
       console.error("TV settings did not open", e);
       toast(stage, "TV Settings couldn’t be opened");
     });

@@ -27,8 +27,8 @@ export interface System {
   /** Turns the TV off after so many minutes; without them, not any more. */
   sleepIn?(minutes?: number): Promise<void>;
   network?(): Promise<{ name: string; connected: boolean }>;
-  /** Samsung's own small screens: picture, sound and game mode; Bluetooth speakers; the network. */
-  open: Partial<Record<"quick" | "speakers" | "network", () => Promise<void>>>;
+  /** Samsung's own screens. `picture` is its full settings, which start with the picture mode. */
+  open: Partial<Record<"picture" | "sound" | "game" | "speakers" | "network", () => Promise<void>>>;
 }
 
 export interface Volume {
@@ -116,5 +116,6 @@ export type Key =
   | "up" | "down" | "left" | "right" | "ok" | "hold" | "back"
   | "volume-up" | "volume-down" | "mute"
   | "channel-up" | "channel-down" | "channels" | "info"
+  | "settings" | "control"
   | Digit;
 export type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
