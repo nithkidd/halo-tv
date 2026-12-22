@@ -1,6 +1,7 @@
 // Puts Halo on the TV as an ordinary app and opens it: npm run tv -- <the TV's IP address>
 // Needs Tizen Studio (TIZEN_STUDIO, or D:/tizen-studio), a certificate profile called
 // "Halo" made for this TV, and Developer Mode with this computer's address.
+// With --watcher it installs the watcher in watcher/ instead of Halo.
 // With --debug it also prints the port of the TV's web inspector.
 
 import { execFileSync } from "node:child_process";
@@ -15,7 +16,8 @@ const sdb = join(studio, "tools", windows ? "sdb.exe" : "sdb");
 const tizen = join(studio, "tools", "ide", "bin", windows ? "tizen.bat" : "tizen");
 const debug = process.argv.includes("--debug");
 const address = process.argv.slice(2).find((a) => /^\d+(\.\d+){3}$/.test(a));
-const APP = "HaloTvHome.Halo";
+const watcher = process.argv.includes("--watcher");
+const APP = watcher ? "HaloWatch1.Watcher" : "HaloTvHome.Halo";
 
 const run = (file, args) => execFileSync(file, args, { encoding: "utf8", timeout: 90_000 });
 /** The tizen command is a batch file, which needs a shell and its own quoting. */
@@ -35,8 +37,7 @@ const out = join(root, "dist", "package");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 const app = join(out, "app");
-cpSync(join(root, "dist", "tv"), app, { recursive: true });
-cpSync(join(root, "tizen"), app, { recursive: true });
+for (const part of watcher ? ["watcher"] : ["dist/tv", "tizen"]) cpSync(join(root, part), app, { recursive: true });
 
 runTizen("package", "-t", "wgt", "-s", "Halo", "-o", out, "--", app);
 const built = readdirSync(out).find((f) => f.endsWith(".wgt"));
@@ -47,5 +48,5 @@ if (!/successfully installed/.test(result)) fail(result);
 
 const opened = run(sdb, ["-s", tv, "shell", "0", debug ? "debug" : "was_execute", APP]);
 if (!/successfully launched|\] (launched|resumed)/.test(opened)) fail(opened);
-console.log(`Halo is on the TV (${tv})`);
+console.log(`${watcher ? "The watcher" : "Halo"} is on the TV (${tv})`);
 if (debug) console.log(opened.trim());

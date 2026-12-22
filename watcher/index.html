@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Halo Watcher</title>
+<body style="background:#000">
+<script>
+  // Only starts the service, then gets out of the way.
+  const leave = () => tizen.application.getCurrentApplication().exit();
+  tizen.application.launchAppControl(
+    new tizen.ApplicationControl("http://tizen.org/appcontrol/operation/service"),
+    "HaloWatch1.Service", () => { window.result = "started"; setTimeout(leave, 1500); }, (e) => { window.result = e.name + ": " + e.message; setTimeout(leave, 8000); });
+</script>

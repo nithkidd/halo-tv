@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://halo.local/watcher" version="0.1.0" viewmodes="maximized">
+  <name>Halo Watcher</name>
+  <tizen:application id="HaloWatch1.Watcher" package="HaloWatch1" required_version="6.0" />
+  <content src="index.html" />
+  <icon src="icon.png" />
+  <tizen:profile name="tv-samsung" />
+  <tizen:service id="HaloWatch1.Service" type="service" auto-restart="true" on-boot="true">
+    <tizen:content src="service.js" />
+    <tizen:name>Halo Watcher Service</tizen:name>
+    <tizen:icon src="icon.png" />
+    <tizen:description>Notes which app is on screen</tizen:description>
+  </tizen:service>
+  <tizen:privilege name="http://tizen.org/privilege/application.info" />
+  <tizen:privilege name="http://tizen.org/privilege/application.launch" />
+  <tizen:privilege name="http://tizen.org/privilege/internet" />
+  <tizen:setting background-support="enable" encryption="disable" install-location="auto" />
+</widget>
