@@ -17,6 +17,9 @@ owner's own copies if they are placed in `fonts-local/`, which git ignores.
 - **Phosphor Icons** — © Phosphor Icons. MIT License.
   Chosen for its weight/fill range, which reads closest to the system style we emulate.
 
+tvOS app icons are **not** distributed here either; `npm run icons` downloads them to
+the git-ignored `icons-local/` for the owner's own use. They belong to their owners.
+
 ## Code adapted
 
 - Liquid‑glass refraction math is informed by the MIT‑licensed

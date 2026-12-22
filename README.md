@@ -34,7 +34,8 @@ npm run shots      # walks through the preview and saves screenshots
 | Hold OK (rearrange apps) | Hold Enter |
 | Back | Backspace or Escape |
 
-To use SF Pro instead of Inter, see `fonts-local/README.md`.
+For SF Pro run `npm run fonts` (see `fonts-local/README.md`); for tvOS app icons run
+`npm run icons` (see `icons-local/README.md`).
 
 ## Build for the TV
 
