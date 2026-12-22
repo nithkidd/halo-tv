@@ -10,6 +10,9 @@
   transition: opacity 0.35s, visibility 0s 0.35s;
 }
 .live.is-on { opacity: 1; visibility: visible; transition: opacity 0.35s; }
+/* The TV's picture is behind the page: nothing may be left in between. */
+.is-live, .is-live body, .is-live .live { background: transparent; }
+.is-live #stage > :not(.live):not(.toast) { visibility: hidden; }
 
 .live-screen {
   z-index: 1;
@@ -118,7 +121,7 @@
 }
 .strip.is-on { opacity: 1; transform: none; }
 .strip-heading { position: absolute; left: 80px; top: 96px; font: var(--headline); line-height: 56px; }
-.strip-row { position: absolute; left: 80px; top: 180px; transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.strip-row { position: absolute; left: 80px; top: 180px; will-change: transform; transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.25, 1); }
 .strip-card { position: absolute; width: 260px; }
 .strip-card .logo-card { transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1), box-shadow 0.35s; }
 .strip-card.is-focused .logo-card { transform: scale(1.14); box-shadow: 0 26px 44px rgba(0, 0, 0, 0.55); }
@@ -151,8 +154,8 @@
 .list-tab { flex: 1; font: 500 27px/52px var(--font); text-align: center; border-radius: 26px; color: rgba(255, 255, 255, 0.66); }
 .list-tab.is-on { background: rgba(255, 255, 255, 0.22); color: #fff; }
 .list-window { height: 728px; margin-top: 28px; overflow: hidden; border-radius: 30px; }
-.list-rows { transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1); }
-.list-row { display: flex; align-items: center; height: 104px; padding: 0 18px; border-radius: 30px; }
+.list-rows { position: relative; will-change: transform; transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.list-row { position: absolute; width: 100%; display: flex; align-items: center; height: 104px; padding: 0 18px; border-radius: 30px; }
 .list-row.is-focused { background: #fff; color: #111; }
 .list-row.is-focused .dimmed { color: rgba(0, 0, 0, 0.6); }
 .list-row .logo-card { width: 124px; height: 74px; border-radius: 16px; }
@@ -179,7 +182,7 @@
 .guide-times { position: absolute; left: 400px; top: 372px; }
 .guide-time { position: absolute; white-space: nowrap; font: var(--caption); }
 .guide-window { position: absolute; left: 80px; top: 428px; width: 1760px; height: 652px; overflow: hidden; }
-.guide-rows { position: relative; transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.guide-rows { position: relative; will-change: transform; transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.25, 1); }
 .guide-row { position: absolute; left: 0; width: 1760px; height: 96px; }
 .guide-row .logo-card { position: absolute; left: 76px; width: 160px; height: 96px; border-radius: 20px; }
 .guide-row .logo-name { font-size: 20px; line-height: 24px; }

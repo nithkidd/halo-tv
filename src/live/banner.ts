@@ -12,8 +12,14 @@ export function banner(live: Live, info: boolean): Overlay {
     node.innerHTML = "";
     logoCard(channel, node);
     const main = el("banner-main", node);
-    text("banner-channel", `${channel.number}   ${channel.name}`, main);
-    text("banner-title", title(now), main);
+    if (now?.title) {
+      text("banner-channel", `${channel.number}   ${channel.name}`, main);
+      text("banner-title", title(now), main);
+    } else {
+      const number = `Channel ${channel.number}`;
+      text("banner-channel", channel.name === number ? "Live TV" : number, main);
+      text("banner-title", channel.name, main);
+    }
     if (now?.title) {
       const row = el("banner-time", main);
       progressBar(now, row);

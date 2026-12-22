@@ -12,5 +12,6 @@
   {"id": "apsaratv", "name": "Apsara TV", "color": "#b98a1f", "logo": "https://i.imgur.com/9wJe71I.png"},
   {"id": "ctv8", "name": "CTV8 HD", "color": "#b0127a", "logo": "https://i.imgur.com/yrdr4Po.png"},
   {"id": "seatv", "name": "SEA TV", "color": "#0d1fa8", "logo": "https://i.imgur.com/oZPorvg.png"},
-  {"id": "tv3", "name": "TV3", "color": "#a81626", "logo": "https://i.imgur.com/76XWq08.png"}
+  {"id": "tv3", "name": "TV3", "color": "#a81626", "logo": "https://i.imgur.com/76XWq08.png"},
+  {"id": "dw", "name": "DW", "color": "#05b2fc", "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Deutsche_Welle_symbol_2012.svg/960px-Deutsche_Welle_symbol_2012.svg.png"}
 ]

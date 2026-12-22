@@ -11,15 +11,18 @@ const tabs = [
   { name: "All", empty: "", channels: (l: Live) => l.channels },
   { name: "Favourites", empty: "Hold OK on a channel to add it here.", channels: (l: Live) => pick(l.channels, l.favourites) },
   { name: "Recent", empty: "Channels you watch appear here.", channels: (l: Live) => pick(l.channels, l.recent) },
+  { name: "Rename", empty: "", channels: (l: Live) => l.names },
 ];
+const RENAME = 3;
 
 /** Channel list down the left side. */
 export function list(live: Live): Overlay {
   const node = el("video-glass list");
   const header = el("list-tabs", node);
-  const labels = tabs.map((t) => text("list-tab", t.name, header));
+  const labels = tabs.slice(0, live.names.length ? tabs.length : RENAME).map((t) => text("list-tab", t.name, header));
   const rows = el("list-rows", el("list-window", node));
   let shown: Channel[] = [];
+  let built: HTMLElement[] = []; // by index, with holes
   let tab = 0;
   let index = 0;
 
@@ -29,26 +32,35 @@ export function list(live: Live): Overlay {
     labels.forEach((l, i) => l.classList.toggle("is-on", i === tab));
     rows.innerHTML = "";
     if (!shown.length) text("list-empty dimmed", empty, rows);
-    shown.forEach((channel) => {
-      const row = el("list-row", rows);
-      logoCard(channel, row);
-      const words = el("list-words", row);
-      text("list-name", `${channel.number}   ${channel.name}`, words);
-      text("list-now dimmed", title(live.now(channel).now), words);
-      if (live.favourites.indexOf(channel.id) >= 0) text("list-mark", "★", row);
-    });
+    built = [];
     focus(Math.max(0, Math.min(index, shown.length - 1)));
+  }
+
+  /** Builds a row when it first comes near; with 80 channels, all at once takes too long. */
+  function build(i: number): void {
+    const channel = shown[i];
+    if (!channel || built[i]) return;
+    const row = (built[i] = el("list-row", rows));
+    row.style.top = i * ROW + "px";
+    logoCard(channel, row);
+    const words = el("list-words", row);
+    text("list-name", tab === RENAME ? channel.name : `${channel.number}   ${channel.name}`, words);
+    const { now } = live.now(channel);
+    if (tab === RENAME) text("list-now dimmed", `Name for channel ${live.current.number}`, words);
+    else if (now?.title) text("list-now dimmed", title(now), words);
+    if (live.favourites.indexOf(channel.id) >= 0) text("list-mark", "★", row);
   }
 
   function focus(next: number): void {
     index = next;
-    Array.from(rows.children).forEach((r, i) => r.classList.toggle("is-focused", i === index && shown.length > 0));
     const first = Math.max(0, Math.min(index - 3, shown.length - VISIBLE));
+    for (let i = first - 1; i <= first + VISIBLE; i++) build(i);
+    built.forEach((row, i) => row.classList.toggle("is-focused", i === index));
     rows.style.transform = `translate3d(0, ${-first * ROW}px, 0)`;
   }
 
   function openTab(next: number): void {
-    if (!tabs[next]) return;
+    if (!labels[next]) return;
     tab = next;
     index = 0;
     render();
@@ -69,9 +81,14 @@ export function list(live: Live): Overlay {
       else if (key === "left") openTab(tab - 1);
       else if (key === "right") openTab(tab + 1);
       else if (key === "ok") {
-        if (channel) live.tune(channel);
+        if (channel && tab === RENAME) {
+          live.rename(channel);
+          tab = 0;
+          index = live.channels.indexOf(live.current);
+          render();
+        } else if (channel) live.tune(channel);
       } else if (key === "hold") {
-        if (channel) live.toggleFavourite(channel);
+        if (channel && tab !== RENAME) live.toggleFavourite(channel);
         render();
       } else return false;
       return true;

@@ -1,18 +1,15 @@
 import { newCanvas } from "../engine/glass";
 import { el } from "../ui/dom";
 import { drawWallpaper } from "../ui/wallpaper";
-import list from "./channels.json";
+import { known } from "./names";
 import type { Channel, Programme, Tuner } from "./types";
-
-/** Filled in by scripts/build.mjs from icons-local/channels/. */
-declare const __LOGOS__: Record<string, string>;
 
 const HALF_HOUR = 30 * 60_000;
 const NO_SIGNAL = "nosignal";
 
 // Real channel names, but pretend numbers and programmes.
-const channels: Channel[] = list
-  .map((c, i): Channel => ({ id: c.id, name: c.name, color: c.color, number: i + 1, logo: __LOGOS__[c.id] }))
+const channels: Channel[] = known
+  .map((c, i): Channel => ({ ...c, number: i + 1 }))
   .concat({ id: NO_SIGNAL, name: "No Signal Test", number: 99, color: "#4a4f5c" });
 
 const titles = ["Morning News", "Khmer Drama", "Kun Khmer Boxing", "Concert Night", "ព័ត៌មាន", "Comedy Hour", "Cooking at Home", "Family Movie", "Football Highlights", "គុនខ្មែរ", "Travel Cambodia", "Cartoon Time", "Talk Show"];
@@ -20,7 +17,7 @@ const lengths = [1, 2, 1, 3, 1, 2, 4]; // half hours; one round is seven hours
 const ROUND = lengths.reduce((a, b) => a + b) * HALF_HOUR;
 
 function programmes(channelId: string, from: number, to: number): Programme[] {
-  const seed = list.findIndex((c) => c.id === channelId);
+  const seed = known.findIndex((c) => c.id === channelId);
   if (seed < 0) return [];
   const found: Programme[] = [];
   let slot = Math.floor(from / ROUND) * lengths.length;
@@ -52,6 +49,10 @@ export function mockTuner(appId: string): Tuner {
       (picture.firstChild as HTMLElement).style.filter = `hue-rotate(${(channel?.number || 0) * 67}deg)`;
       if (id === NO_SIGNAL) throw new Error("No signal");
     },
+    current: () => undefined,
+    shrink() {},
     stop() {},
+    names: known,
+    rename: (channel, { name, logo, color }) => void Object.assign(channel, { name, logo, color }),
   };
 }

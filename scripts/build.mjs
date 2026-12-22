@@ -51,6 +51,10 @@ if (existsSync(logoDir)) {
   for (const file of readdirSync(logoDir)) logos[file.replace(".webp", "")] = `channels/${file}`;
 }
 
+/** Which name belongs to which channel number, e.g. {"7": "ctn"}; optional. */
+const myChannels = join(pictures, "my-channels.json");
+const channelNames = existsSync(myChannels) ? JSON.parse(readFileSync(myChannels, "utf8")) : {};
+
 async function copyStatic() {
   if (existsSync(logoDir)) await cp(logoDir, join(outdir, "channels"), { recursive: true });
   for (const { wide } of Object.values(art)) {
@@ -83,6 +87,7 @@ const buildOptions = {
   logLevel: "info",
   define: {
     __ART__: JSON.stringify(art), __LOGOS__: JSON.stringify(logos),
+    __MY_CHANNELS__: JSON.stringify(channelNames),
     "import.meta.env.TARGET": JSON.stringify(target),
     "import.meta.env.DEV": JSON.stringify(serve),
   },

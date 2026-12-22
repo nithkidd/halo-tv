@@ -12,9 +12,11 @@ import { el, toast } from "../ui/dom";
 const TUNE_MS = 200; // holding CH skips past channels without tuning to each
 const DIGITS_MS = 1600;
 const RECENT = 8;
+const FADE_MS = 350; // as in live.css
 
 export interface LiveTv {
   isOpen(): boolean;
+  /** Also brings the picture back after another app was in front. */
   open(): Promise<void>;
   onKey(key: Key): void;
 }
@@ -36,15 +38,17 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
   let hideTimer = 0;
   let tuneTimer = 0;
   let digitTimer = 0;
+  let revealTimer = 0;
   let tuning = 0;
 
   async function prepare(): Promise<void> {
     const channels = await tuner.channels();
     if (!channels.length) throw new Error("No channels");
     const recent = load("recent", []);
+    const watching = tuner.current();
     live = {
       channels,
-      current: pick(channels, recent)[0] || (channels[0] as Channel),
+      current: pick(channels, (watching ? [watching] : []).concat(recent))[0] || (channels[0] as Channel),
       favourites: load("favourites", []),
       recent,
       programmes: (channel, from, to) => fillGaps(tuner.programmes(channel.id, from, to), from, to),
@@ -61,6 +65,11 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
         const added = live.favourites.indexOf(channel.id) >= 0;
         toast(stage, `${channel.name} ${added ? "added to" : "removed from"} Favourites`);
       },
+      names: tuner.names || [],
+      rename(name) {
+        tuner.rename?.(live.current, name);
+        toast(stage, `Channel ${live.current.number} is now ${name.name}`);
+      },
     };
     views = { banner: banner(live, false), info: banner(live, true), strip: strip(live), list: list(live), guide: guide(live, stage) };
     Object.values(views).forEach((v) => root.append(v.node));
@@ -69,7 +78,11 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
   function show(next?: Overlay): void {
     if (overlay !== next) overlay?.node.classList.remove("is-on");
     overlay = next;
-    root.classList.toggle("is-guide", next === views.guide);
+    const small = next === views.guide;
+    if (small !== root.classList.contains("is-guide")) {
+      root.classList.toggle("is-guide", small);
+      if (open) tuner.shrink(small);
+    }
     if (next) {
       next.show();
       next.node.classList.add("is-on");
@@ -128,6 +141,7 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
     show();
     tuner.stop();
     root.classList.remove("is-on");
+    seeThrough(false);
     onClose();
   }
 
@@ -154,12 +168,19 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
     if (key === "down") return show(views.info);
   }
 
+  /** Takes Home away from between the page and the TV's picture. */
+  function seeThrough(on: boolean): void {
+    clearTimeout(revealTimer);
+    document.documentElement.classList.toggle("is-live", on);
+  }
+
   return {
     isOpen: () => open,
     async open() {
       if (!live) await prepare();
       open = true;
       root.classList.add("is-on");
+      revealTimer = window.setTimeout(() => seeThrough(true), FADE_MS);
       tune(live.current);
     },
     onKey,

@@ -19,6 +19,7 @@ const codes: Record<number, Key> = {
   428: "channel-down",
   34: "channel-down",
   458: "guide",
+  10073: "guide", // pressing the CH button in
   71: "guide",
   457: "info",
   73: "info",

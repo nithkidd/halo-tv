@@ -11,6 +11,10 @@ export interface Live {
   now(channel: Channel): { now?: Programme; next?: Programme };
   tune(channel: Channel): void;
   toggleFavourite(channel: Channel): void;
+  /** Names the current channel can be given; none if the stations send theirs. */
+  names: Channel[];
+  /** Calls the current channel this. */
+  rename(name: Channel): void;
 }
 
 export interface Overlay {

@@ -10,9 +10,26 @@ const ROW = 104;
 const VISIBLE = 6;
 const AHEAD = 24 * 2 * HALF_HOUR;
 
+/** Everything but a rounded window where the shrunk picture is (see live.css). */
+const PICTURE_HOLE = (() => {
+  const [left, top, width, height, radius] = [1360, 60, 480, 270, 26];
+  const points = ["0 0", "1920px 0", "1920px 1080px", "0 1080px", "0 0"];
+  const [right, bottom] = [left + width - radius, top + height - radius];
+  const corners = [[right, bottom], [left + radius, bottom], [left + radius, top + radius], [right, top + radius]] as const;
+  corners.forEach(([cx, cy], quarter) => {
+    for (let i = 0; i <= 6; i++) {
+      const angle = ((quarter * 6 + i) * Math.PI) / 12;
+      points.push(`${(cx + Math.cos(angle) * radius).toFixed(1)}px ${(cy + Math.sin(angle) * radius).toFixed(1)}px`);
+    }
+  });
+  points.push(points[5]!, "0 0");
+  return `polygon(evenodd, ${points.join(", ")})`;
+})();
+
 /** Full guide: time across, channels down, the picture in the corner. */
 export function guide(live: Live, stage: HTMLElement): Overlay {
   const node = el("layer guide");
+  node.style.clipPath = PICTURE_HOLE;
   const about = el("guide-about", node);
   const times = el("guide-times", node);
   const rows = el("guide-rows", el("guide-window", node));
@@ -35,20 +52,25 @@ export function guide(live: Live, stage: HTMLElement): Overlay {
     now.style.left = 320 + x(Date.now()) + "px";
     now.style.height = live.channels.length * ROW + "px";
     now.style.display = Date.now() < from ? "none" : "block";
-    blocks = live.channels.map((channel, i) => {
-      const row = el("guide-row", rows);
-      row.style.top = i * ROW + "px";
-      logoCard(channel, row);
-      text("guide-number", String(channel.number), row);
-      const shown = line(channel).filter((p) => p.end > from && p.start < from + SPAN);
-      return shown.map((programme) => {
-        const block = text("guide-block", title(programme), row);
-        const left = x(programme.start);
-        block.style.left = 320 + left + "px";
-        block.style.width = x(programme.end) - left - 8 + "px";
-        block.classList.toggle("is-now", programme.start <= Date.now() && Date.now() < programme.end);
-        return { node: block, programme };
-      });
+    blocks = [];
+  }
+
+  /** Builds a row when it first comes near; with 80 channels, all at once takes too long. */
+  function build(i: number): void {
+    const channel = live.channels[i];
+    if (!channel || blocks[i]) return;
+    const row = el("guide-row", rows);
+    row.style.top = i * ROW + "px";
+    logoCard(channel, row);
+    text("guide-number", String(channel.number), row);
+    const shown = line(channel).filter((p) => p.end > from && p.start < from + SPAN);
+    blocks[i] = shown.map((programme) => {
+      const block = text("guide-block", title(programme), row);
+      const left = x(programme.start);
+      block.style.left = 320 + left + "px";
+      block.style.width = x(programme.end) - left - 8 + "px";
+      block.classList.toggle("is-now", programme.start <= Date.now() && Date.now() < programme.end);
+      return { node: block, programme };
     });
   }
 
@@ -64,8 +86,9 @@ export function guide(live: Live, stage: HTMLElement): Overlay {
         render();
       }
     }
-    blocks.forEach((row, i) => row.forEach((b) => b.node.classList.toggle("is-focused", i === index && b.programme.start === programme.start)));
     const first = Math.max(0, Math.min(index - 2, live.channels.length - VISIBLE));
+    for (let i = first - 1; i <= first + VISIBLE + 1; i++) build(i);
+    blocks.forEach((row, i) => row.forEach((b) => b.node.classList.toggle("is-focused", i === index && b.programme.start === programme.start)));
     rows.style.transform = `translate3d(0, ${-first * ROW}px, 0)`;
     about.innerHTML = "";
     text("dimmed", `${channel.number}   ${channel.name}`, about);

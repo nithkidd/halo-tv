@@ -6,6 +6,9 @@ keep a copy of `drawn/` somewhere safe.
 - `npm run icons` downloads the wide TV icons of the apps listed in
   `src/platform/app-icons.json` that have an App Store id.
 - `npm run logos` downloads the channel logos listed in `src/platform/channels.json`.
+- `my-channels.json` names the channels of an antenna or cable that sends no names, by
+  number: `{"7": "ctn"}`. The names are the ids in `channels.json`. The Rename tab of the
+  channel list does the same on the TV.
 - `drawn/<name>.svg` holds hand-drawn icons. They win over downloads. Each is a
   450x270 SVG with `data-top` and `data-bottom` for the background colours.
 
