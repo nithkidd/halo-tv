@@ -79,7 +79,7 @@
   {"id": "globalnewstw", "name": "Global News 寰宇新聞", "color": "#b01217", "about": "Taiwanese news, in Mandarin", "logo": "https://yt3.googleusercontent.com/N017-8I-vc4i_gbztqHFzM9Bap8EWKmsfPBu0HBWM6O4zGX1HBFn5DdLuWcwQLlPQ7F4ej8Mlw=s512-c-k-c0x00ffffff-no-rj"},
   {"id": "skynetx", "name": "Skynet X", "color": "#b3131b", "about": "Shows and wrestling from Myanmar's Skynet"},
   {"id": "moitv", "name": "MOI TV", "color": "#a8741a", "about": "News from Cambodia's Interior Ministry", "logo": "https://i.imgur.com/fbI2ybo.png"},
-  {"id": "hangmeasnow", "name": "Hang Meas Now", "color": "#c8202b", "about": "Khmer news and live shows"},
+  {"id": "hangmeasnow", "name": "Hang Meas Now", "color": "#c8202b", "about": "Khmer news and live shows", "logo": "https://i.imgur.com/P8oOR8I.png", "keepTop": 0.65},
   {"id": "akctv", "name": "AKCTV HD", "color": "#7a2a8a", "about": "Shows from Angkor Cable TV"},
   {"id": "tv21", "name": "TV 21", "color": "#b3202a", "about": "Chinese drama"}
 ]
