@@ -23,6 +23,9 @@ export interface LiveTv {
   onKey(key: Key): void;
 }
 
+/** Resolves once what was just changed is on its way to the screen. */
+const painted = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
 export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => void): LiveTv {
   const root = el("layer live", stage);
   const screen = el("layer live-screen", root);
@@ -181,6 +184,7 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
     async open() {
       open = true;
       clearTimeout(stopTimer);
+      await painted(); // asking the TV for its channels holds everything up, so get moving first
       try {
         if (!ready) await prepare();
       } catch (e) {

@@ -6,44 +6,57 @@ import { paintFace, TILE } from "./tile";
 const WIDTH = TILE.width * TILE.focus;
 const HEIGHT = TILE.height * TILE.focus;
 
+type Corner = { x: number; y: number };
+
 export interface LaunchView {
   isOpen(): boolean;
-  /** Grows the focused tile whose resting corner is `from` until it fills the screen. */
-  open(app: AppInfo, from: { x: number; y: number }): void;
+  /**
+   * Paints the view, unseen, on the focused tile whose resting corner is `from`. The TV
+   * needs 0.3 s for that, so it is done as soon as the focus rests, not when OK is pressed.
+   */
+  prepare(app: AppInfo, from: Corner): void;
+  /** Grows the tile until it fills the screen. */
+  open(app: AppInfo, from: Corner): void;
   close(): void;
 }
 
-const CLOSE_MS = 340; // as in home.css
-
 export function launchView(stage: HTMLElement): LaunchView {
   const node = el("layer launch", stage);
+  let shown: AppInfo | undefined;
   let onTile = "";
-  let hideTimer = 0;
 
-  return {
-    isOpen: () => node.classList.contains("is-open"),
-    open(app, from) {
-      clearTimeout(hideTimer);
-      const x = from.x - (WIDTH - TILE.width) / 2;
-      const y = from.y - (HEIGHT - TILE.height) / 2;
-      onTile = `translate3d(${x}px, ${y}px, 0) scale(${WIDTH / 1920}, ${HEIGHT / 1080})`;
+  function prepare(app: AppInfo, from: Corner): void {
+    const x = from.x - (WIDTH - TILE.width) / 2;
+    const y = from.y - (HEIGHT - TILE.height) / 2;
+    onTile = `translate3d(${x}px, ${y}px, 0) scale(${WIDTH / 1920}, ${HEIGHT / 1080})`;
+    node.style.transition = "none";
+    node.style.transform = onTile;
+    if (app !== shown) {
+      shown = app;
       node.innerHTML = "";
-      // The round corners grow along; a square one behind them fills the screen's in the end.
-      el("launch-back", node).style.background = `linear-gradient(${app.colors[0]}, ${app.colors[1]})`;
+      // The round corners grow along; square ones behind them fill the screen's in the end.
+      for (const edge of ["top", "bottom"]) {
+        el("launch-back is-" + edge, node).style.background = `linear-gradient(${app.colors[0]}, ${app.colors[1]}) ${edge} / 100% 1080px`;
+      }
       const glyph = paintFace(el("launch-face", node), app);
       // The screen is a little wider than a tile, so the icon widens on the way: 7 % in the end.
       glyph.querySelector("svg")?.setAttribute("preserveAspectRatio", "none");
-      node.style.display = "block";
-      node.style.transform = onTile;
-      node.offsetWidth; // start from the tile
+    }
+    node.offsetWidth; // be there, instead of moving there
+    node.style.transition = "";
+  }
+
+  return {
+    isOpen: () => node.classList.contains("is-open"),
+    prepare,
+    open(app, from) {
+      prepare(app, from);
       node.classList.add("is-open");
       node.style.transform = "translate3d(0, 0, 0) scale(1, 1)";
     },
     close() {
-      if (!node.classList.contains("is-open")) return;
       node.classList.remove("is-open");
       node.style.transform = onTile;
-      hideTimer = window.setTimeout(() => (node.style.display = "none"), CLOSE_MS + 60);
     },
   };
 }

@@ -17,7 +17,7 @@ const ROW = 260; // 156 px tile + 104 px gap
 const GRID_SCROLL = DOCK.y - 60; // takes the dock to the top of the screen
 const CLOCK: Rect = { x: 1668, y: 48, width: 172, height: 64 };
 
-const BLOOM_MS = 300;
+const REST_MS = 300; // the remote is still: time for work that would disturb the movement
 
 export interface Home {
   /** Replaces the apps, leaving those that stay as they are. */
@@ -60,7 +60,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
 
   let focused = 0;
   let editing = false;
-  let bloomTimer = 0;
+  let restTimer = 0;
 
   let scrolled = 0;
 
@@ -87,23 +87,24 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     if (!tile) return;
     tile.focus(true);
     shelf.textContent = tile.app.name;
-    bloom(tile.app);
+    clearTimeout(restTimer);
+    restTimer = window.setTimeout(() => {
+      bloom(tile.app);
+      if (!launcher.isOpen()) launcher.prepare(tile.app, corner(tile));
+    }, REST_MS);
     scrollTo(scrollFor(index, tiles.length));
   }
 
-  /**
-   * Cross-fades a wash of the app's colour over the wallpaper, once the remote has been
-   * still for a moment: on the TV it would cost the tiles some of their smoothness.
-   */
+  /** Where a tile rests on the screen. */
+  const corner = (tile: Tile) => ({ x: tile.x, y: tile.y - scrolled });
+
+  /** Cross-fades a wash of the app's colour over the wallpaper. */
   function bloom(app: AppInfo): void {
-    clearTimeout(bloomTimer);
-    bloomTimer = window.setTimeout(() => {
-      const [next, previous] = blooms as [HTMLImageElement, HTMLImageElement];
-      next.src = glow(app.colors[0]);
-      next.classList.add("is-on");
-      previous.classList.remove("is-on");
-      blooms.reverse();
-    }, BLOOM_MS);
+    const [next, previous] = blooms as [HTMLImageElement, HTMLImageElement];
+    next.src = glow(app.colors[0]);
+    next.classList.add("is-on");
+    previous.classList.remove("is-on");
+    blooms.reverse();
   }
 
   function setEditing(on: boolean): void {
@@ -115,7 +116,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   function launch(): void {
     const tile = tiles[focused];
     if (!tile) return;
-    launcher.open(tile.app, { x: tile.x, y: tile.y - scrolled });
+    launcher.open(tile.app, corner(tile));
     const failed = (e: unknown) => {
       console.error("Launch failed", tile.app.id, e);
       launcher.close();

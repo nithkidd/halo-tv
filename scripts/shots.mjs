@@ -97,7 +97,7 @@ async function walkHome() {
     const until = performance.now() + 1100;
     window.seen = [];
     requestAnimationFrame(function look() {
-      if (getComputedStyle(view).display !== "none") {
+      if (getComputedStyle(view).opacity > 0.02 || window.seen.length) {
         window.seen.push({
           opacity: Number(getComputedStyle(view).opacity),
           face: off(".launch", ".tile.is-focused .tile-face"),
@@ -128,10 +128,12 @@ async function walkHome() {
   const landing = await aligned("Closing", true);
   if (landing.face > 2 || landing.icon > 2 || landing.opacity > 0.1) errors.push("closing app does not land on its tile");
 
-  // At the very start of the spring, i.e. exactly on the tile, opaque for the picture.
+  if (await page.$eval(".launch", (n) => getComputedStyle(n).opacity > 0.02)) errors.push("launch view did not close");
+
+  // Before it moves, i.e. exactly on the tile, opaque for the picture.
   await page.evaluate(() => {
     const view = document.querySelector(".launch");
-    view.style.display = "block";
+    view.style.transition = "none";
     view.style.opacity = "1";
   });
   const start = await page.evaluate(() => {
@@ -141,8 +143,7 @@ async function walkHome() {
   });
   if (start > 1) errors.push(`opening app starts ${start} px off its tile`);
   await page.screenshot({ path: join(out, "14-on-tile.png") });
-  await page.evaluate(() => (document.querySelector(".launch").style.display = "none"));
-  if (await page.$eval(".launch", (n) => getComputedStyle(n).display !== "none")) errors.push("launch view did not close");
+  await page.evaluate(() => (document.querySelector(".launch").style.cssText += ";opacity:;transition:"));
   await press("Backspace");
   await expect("Live TV");
 }
