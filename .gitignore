@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+*.wgt
+*.tpk
+
+# Tizen / Samsung signing material — NEVER commit these
+*.p12
+*.pwd
+author.p12
+distributor.p12
+cert/
+certificates/
+*.pem
+*.key
+
+# device-specific captures that may contain identifiers
+docs/DEVICE.local.md
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
