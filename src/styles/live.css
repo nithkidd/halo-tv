@@ -13,7 +13,7 @@
 /* The TV's picture is behind the page: nothing may be left in between. */
 .is-live, .is-live body, .is-live .live { background: transparent; }
 /* Moved aside rather than hidden: the TV would forget it and paint it all again. */
-.is-live #stage > :not(.live):not(.toast) { left: -1920px !important; }
+.is-live #stage > :not(.live):not(.toast):not(.hud) { left: -1920px !important; }
 
 .live-screen {
   z-index: 1;

@@ -1,12 +1,14 @@
 import { blurred, makeBackdrop, newCanvas, release, type Rect } from "../engine/glass";
 import { applyOrder, COLUMNS, moveIndex, moveItem } from "../engine/grid";
 import { load, save } from "../engine/store";
-import type { AppInfo, Key, Platform } from "../platform/types";
+import type { AppInfo, Key, Platform, Volume } from "../platform/types";
 import { el, toast } from "../ui/dom";
 import { glassPane } from "../ui/glass-pane";
 import { launchView } from "../ui/launch";
 import { createTile, type Tile } from "../ui/tile";
+import { stepVolume, volumeHud } from "../ui/volume-hud";
 import { drawWallpaper } from "../ui/wallpaper";
+import { controlCenter } from "./control-center";
 import { mountInputs } from "./inputs";
 import type { Inside } from "./inside";
 import { mountLiveTv } from "./live-tv";
@@ -47,7 +49,6 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   const clock = glassPane("clock-pane", 32, { rect: CLOCK, backdrop: clear });
   place(dock.node, DOCK);
   place(clock.node, CLOCK);
-  release(clear.sharp, clear.frosted, dim.sharp, dim.frosted);
   startClock(clock.node);
 
   // --- Content
@@ -62,6 +63,25 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   if (platform.tuner) inside.push(mountLiveTv(stage, platform.tuner, () => launcher.close()));
   if (platform.inputs) inside.push(mountInputs(stage, platform.inputs, () => launcher.close()));
   const opened = () => inside.find((s) => s.isOpen());
+
+  const has = (name: string) => apps.some((a) => a.name === name);
+  const control = controlCenter(
+    stage,
+    clear,
+    platform.volume,
+    {
+      inputs: platform.inputs && (() => openByName("Inputs")),
+      settings: has("Settings") ? () => openByName("Settings") : undefined,
+      arrange: () => setEditing(true),
+    },
+    (open) => {
+      stage.classList.toggle("is-control", open);
+      tiles[focused]?.focus(!open); // only one thing at a time has the focus
+    },
+  );
+  release(clear.sharp, clear.frosted, dim.sharp, dim.frosted);
+
+  const hud = platform.volume && volumeHud(stage, platform.volume);
 
   let focused = 0;
   let editing = false;
@@ -132,19 +152,38 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     (own ? own.open() : platform.launch(tile.app.id)).catch(failed);
   }
 
+  function openByName(name: string): void {
+    const index = tiles.findIndex((t) => t.app.name === name);
+    if (index < 0) return toast(stage, `${name} is not on this TV`);
+    focus(index);
+    launch();
+  }
+
+  function changeVolume(volume: Volume, key: Key): void {
+    if (key === "mute") volume.mute(!volume.get().muted);
+    else stepVolume(volume, key === "volume-up" ? 1 : -1);
+    if (control.isOpen()) control.refresh();
+    else hud?.();
+  }
+
   function onKey(key: Key): void {
+    if (key === "volume-up" || key === "volume-down" || key === "mute") {
+      return platform.volume && changeVolume(platform.volume, key);
+    }
     const screen = opened();
     if (screen) return screen.onKey(key);
     if (launcher.isOpen()) {
       if (key === "back") launcher.close();
       return;
     }
+    if (control.isOpen()) return control.onKey(key);
     if (editing && (key === "ok" || key === "back")) return setEditing(false);
     if (key === "hold") return setEditing(true);
     if (key === "ok") return launch();
     if (key === "back") return focus(0);
 
     const next = moveIndex(focused, key, tiles.length);
+    if (key === "up" && next === focused && !editing) return control.open();
     if (next === focused) return;
     if (editing) {
       tiles = moveItem(tiles, focused, next);
@@ -161,6 +200,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     const screen = opened();
     if (screen) void screen.open();
     else launcher.close();
+    control.close();
   });
 
   return {

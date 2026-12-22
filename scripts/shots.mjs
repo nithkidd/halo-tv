@@ -70,6 +70,25 @@ async function walkHome() {
   await press("ArrowRight", "ArrowRight", "ArrowRight");
   await expect("Spotify");
   await shot("2-dock");
+
+  const control = () => page.$eval(".control", (n) => n.classList.contains("is-on") && n.querySelector(".is-focused").textContent.trim());
+  const same = (what, got, want) => got !== want && errors.push(`Control Center: ${what}: expected ${want}, got ${got}`);
+  await press("ArrowUp");
+  await shot("19-control");
+  await press("Backspace", "Equal");
+  same("volume button", await page.$eval(".hud.is-on", (n) => n.textContent), "25");
+  await shot("21-volume");
+  await press("Minus", "ArrowUp");
+  await press("ArrowRight", "ArrowRight");
+  same("volume", await control(), "26");
+  await press("Enter");
+  same("mute", await control(), "Off");
+  await press("Enter", "ArrowDown", "ArrowDown");
+  await shot("20-control-button");
+  same("second button", await control(), "Settings");
+  await press("Backspace");
+  same("Back", await control(), false);
+  await expect("Spotify");
   await press("ArrowDown", "ArrowLeft");
   await expect("Samsung TV Plus");
   await shot("3-grid");
@@ -218,8 +237,9 @@ function pretendTv() {
     },
     ApplicationControl: function (operation, uri, mime, category, data) { this.data = data; },
     ApplicationControlData: function (key, value) { this.key = key; this.value = value; },
+    tvaudiocontrol: { getVolume: () => 10, setVolume() {}, isMute: () => false, setMute() {}, setVolumeChangeListener() {} },
     systeminfo: { getPropertyValue: (name, ok) => later(ok, sources) },
-    tvinputdevice: { registerKeyBatch: (names, ok) => later(ok) },
+    tvinputdevice: { registerKeyBatch: (names, ok) => later(ok), unregisterKeyBatch() {} },
     tvwindow: {
       show: (ok, fail, rect) => later(ok, calls.push("show " + rect.join(" "))),
       hide: (ok) => later(ok, calls.push("hide")),

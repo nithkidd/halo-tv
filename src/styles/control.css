@@ -1,0 +1,50 @@
+/* Control Center. One layer that slides and fades; inside it only small parts repaint. */
+.control {
+  z-index: 3;
+  padding: 36px 32px;
+  opacity: 0;
+  transform: translate3d(48px, -24px, 0);
+  will-change: transform, opacity;
+  transition: opacity 0.2s, transform var(--slide);
+}
+.control.is-on { opacity: 1; transform: translate3d(0, 0, 0); }
+.is-control .clock-pane { opacity: 0; }
+.control > :not(canvas) { position: relative; }
+.control-time { font: var(--title-1); font-size: 84px; line-height: 92px; letter-spacing: -2px; padding-left: 8px; }
+.control-date { padding-left: 12px; }
+
+.control-volume, .control-button {
+  display: flex;
+  align-items: center;
+  height: 96px;
+  padding: 0 28px;
+  border-radius: 40px;
+  background: rgba(16, 18, 44, 0.34);
+}
+.control-volume { margin-top: 32px; }
+.control-button { margin-top: 16px; }
+.control-volume.is-focused, .control-button.is-focused { background: #fff; color: #111; }
+.control-icon { flex: none; width: 44px; height: 44px; margin-right: 24px; }
+.control-icon svg { display: block; width: 44px; height: 44px; fill: currentColor; }
+.control-track { flex: 1; height: 12px; border-radius: 6px; overflow: hidden; background: rgba(255, 255, 255, 0.24); }
+.control-fill { height: 100%; background: #fff; }
+.is-focused .control-track { background: rgba(0, 0, 0, 0.16); }
+.is-focused .control-fill { background: #111; }
+.control-level { flex: none; width: 72px; text-align: right; font-feature-settings: "tnum"; }
+
+/* Halo's own volume display */
+.hud {
+  z-index: 9;
+  top: 48px;
+  left: 730px;
+  display: flex;
+  align-items: center;
+  width: 460px;
+  height: 92px;
+  padding: 0 28px;
+  border-radius: 46px;
+  opacity: 0;
+  will-change: opacity;
+  transition: opacity 0.2s;
+}
+.hud.is-on { opacity: 1; }
