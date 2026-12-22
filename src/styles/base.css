@@ -1,0 +1,41 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+#stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  transform-origin: 0 0; /* main.ts scales it to fit a laptop window */
+  color: var(--ink);
+  font: var(--body);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.toast {
+  position: absolute;
+  bottom: var(--safe-y);
+  left: 50%;
+  padding: 20px 40px;
+  border-radius: 38px;
+  background: rgba(30, 32, 40, 0.92);
+  opacity: 0;
+  transform: translate(-50%, 24px);
+  transition: opacity 0.25s, transform 0.25s;
+}
+.toast.is-on { opacity: 1; transform: translate(-50%, 0); }
