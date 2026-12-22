@@ -13,8 +13,10 @@ export interface Platform {
 export interface AppInfo {
   id: string;
   name: string;
-  /** URL of an image. */
+  /** URL of the app's own icon, any shape. */
   icon?: string;
+  /** URL of a tvOS icon that fills the whole tile. */
+  wide?: string;
   /** Inline SVG markup, used by the preview's stand-in apps. */
   svg?: string;
   /** Two CSS colours for the tile background. */

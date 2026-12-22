@@ -1,3 +1,4 @@
+import { tvosIcon } from "./icons";
 import { listenForKeys } from "./keys";
 import type { AppInfo, Platform } from "./types";
 
@@ -38,7 +39,14 @@ export function tizenPlatform(tizen: TizenApi): Platform {
 
 function toAppInfo(a: TizenApp): AppInfo {
   const icon = a.iconPath ? "file://" + a.iconPath.replace(/^file:\/\//, "") : undefined;
-  return { id: a.id, name: a.name, icon, colors: colorsFor(a.id) };
+  const tvos = tvosIcon(a.name);
+  return {
+    id: a.id,
+    name: a.name,
+    icon,
+    wide: tvos?.url,
+    colors: tvos ? [tvos.accent, tvos.accent] : colorsFor(a.id),
+  };
 }
 
 /** A stable tile background for an app whose artwork we know nothing about. */
