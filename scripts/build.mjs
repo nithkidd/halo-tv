@@ -11,7 +11,7 @@
 
 import * as esbuild from "esbuild";
 import { cp, mkdir, rm, readdir, stat, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,7 +25,16 @@ const outdir = join(root, "dist", target);
 /** Optional fonts the owner supplies; see fonts-local/README.md. */
 const localFonts = { "SF-Pro.woff2": "SF Pro", "NewYork.woff2": "New York" };
 
+/** Optional tvOS icons; see icons-local/README.md. */
+const iconDir = join(root, "icons-local");
+const iconList = join(iconDir, "manifest.json");
+const icons = existsSync(iconList) ? JSON.parse(readFileSync(iconList, "utf8")) : {};
+
 async function copyStatic() {
+  for (const name of Object.keys(icons)) {
+    await cp(join(iconDir, name + ".webp"), join(outdir, "icons", name + ".webp"));
+  }
+  console.log(`tvOS icons: ${Object.keys(icons).length || "none, run npm run icons"}`);
   await cp(join(root, "src", "index.html"), join(outdir, "index.html"));
   let css = "";
   for (const [file, family] of Object.entries(localFonts)) {
@@ -51,6 +60,7 @@ const buildOptions = {
   legalComments: "none",
   logLevel: "info",
   define: {
+    __ICONS__: JSON.stringify(icons),
     "import.meta.env.TARGET": JSON.stringify(target),
     "import.meta.env.DEV": JSON.stringify(serve),
   },

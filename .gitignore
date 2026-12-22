@@ -29,3 +29,7 @@ Thumbs.db
 # your own copies of SF Pro / New York (see fonts-local/README.md)
 fonts-local/*
 !fonts-local/README.md
+
+# tvOS app icons (see icons-local/README.md)
+icons-local/*
+!icons-local/README.md
