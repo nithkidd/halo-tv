@@ -2,7 +2,7 @@ import { DARK_GLASS, type Backdrop, type Rect } from "../engine/glass";
 import { nearest } from "../engine/nearest";
 import { load } from "../engine/store";
 import { logoCard, text } from "../live/parts";
-import type { Channel, Key, Platform, System } from "../platform/types";
+import type { Channel, Key, Platform } from "../platform/types";
 import { el } from "../ui/dom";
 import { glassPane, type GlassPane } from "../ui/glass-pane";
 import { setSymbol, type SymbolName } from "../ui/symbols";
@@ -12,16 +12,13 @@ import { stepVolume, volumeMeter } from "../ui/volume-hud";
 const LEFT = 1420;
 const TOP = 131;
 const SIDE = 208; // of the square; also the width of a pill
-const SMALL = 96; // height of a pill, and a circle; even, as half of it is a radius
+const SMALL = 96; // height of a pill; even, as half of it is a radius
 const GAP = 16;
 const WIDE = SIDE * 2 + GAP;
 const TAB = 60; // from one tab to the next
-const OPTION = 74;
-const HEAD = 78;
 
 const IDLE_MS = 20_000;
 const CHANNELS = 4;
-const SLEEP = [15, 30, 60, 120]; // minutes
 
 export interface Actions {
   inputs?(): void;
@@ -58,13 +55,6 @@ interface Tab {
   show?(): void;
 }
 
-/** A list that opens in the place of the controls. */
-interface Sheet {
-  options: { node: HTMLElement; press(): void }[];
-  index: number;
-  opener: number;
-}
-
 /**
  * Control Center after tvOS 27: the time and tabs in a row, and below them pieces of dark glass
  * that spring out of that corner. Each is a layer of its own, so moving them costs the TV no
@@ -89,7 +79,6 @@ export function controlCenter(
   let idleTimer = 0;
   let tab = 0;
   let index = -1; // among the tab's controls; -1 is the row of tabs
-  let sheet: Sheet | undefined;
 
   /** A piece of glass; `order` is its turn to appear. Returns what lies on it. */
   function piece(className: string, rect: Rect, radius: number, order: number, parent: HTMLElement): HTMLElement {
@@ -111,7 +100,7 @@ export function controlCenter(
     return tabs[tabs.length - 1]!;
   }
 
-  /** Puts a tab's controls where the next one fits: a square, then pills, then circles. */
+  /** Puts a tab's controls where the next one fits: a square, then pills. */
   function filler(to: Tab) {
     const free: [number, number][] = [];
     let row = 0; // the first that is quite empty
@@ -143,20 +132,12 @@ export function controlCenter(
       wide(className: string, control: Omit<Control, "node" | "rect">) {
         return add("is-wide " + className, 0, row++ * step, WIDE, SMALL, control);
       },
-      circles(list: { symbol: SymbolName; name: string; press(): void }[]) {
-        list.forEach(({ symbol, name, press }, i) => label(add("is-circle", (i * (WIDE - SMALL)) / 3, row * step, SMALL, SMALL, { press }), symbol, name));
-        row++;
-      },
     };
   }
 
   const leaveFor = (action: () => void) => () => {
     close();
     action();
-  };
-  const samsung = (name: string, screen: keyof System["open"]) => {
-    const show = system?.open[screen];
-    return show && leaveFor(() => actions.leave(name, show));
   };
   const say = (node: HTMLElement, name: string, value = "") => {
     const words = node.querySelector(".control-words") as HTMLElement;
@@ -216,8 +197,6 @@ export function controlCenter(
     const meter = volumeMeter(fill.wide("control-volume", { step: (by) => stepVolume(volume, by), press: flip }), volume);
     const mute = fill.pill("silent", "Mute", flip);
     mute.classList.add("is-toggle");
-    const mode = samsung("Sound Mode", "sound");
-    if (mode) fill.pill("sliders", "Sound Mode", mode);
     showVolume = () => {
       meter();
       const { muted } = volume.get();
@@ -231,58 +210,25 @@ export function controlCenter(
   const main = addTab("controls");
   const fill = filler(main);
   let showNetwork = () => {};
-  let showTimer = () => {};
-  let off = 0; // when the TV goes off by itself
+  if (actions.settings) fill.square("gear", "Halo Settings", leaveFor(actions.settings));
   if (system) {
-    const { powerOff, sleepIn, network } = system;
-    if (powerOff) fill.square("power", "Power Off", leaveFor(() => actions.leave("Power Off", powerOff)));
-    const wifi = samsung("Network", "network");
-    if (wifi) {
-      const node = fill.pill("wifi", "Wi\u2011Fi", wifi);
-      showNetwork = () =>
-        void network?.().then(
-          ({ name, connected }) => {
-            say(node, "Wi\u2011Fi", connected ? name : "Off");
-            node.classList.toggle("is-connected", connected);
-          },
-          (e) => console.warn("The network is not known", e),
-        );
-    }
-    const picture = samsung("Picture Mode", "picture");
-    if (picture) fill.pill("picture", "Picture Mode", picture);
-    const output = samsung("Sound Output", "speakers");
-    if (output) fill.pill("hifi", "Sound Output", output);
-    if (sleepIn) {
-      const node = fill.pill("timer", "Sleep Timer", () => openSheet());
-      const set = (minutes?: number) => () => {
-        off = minutes ? Date.now() + minutes * 60_000 : 0;
-        actions.leave("Sleep Timer", () => sleepIn(minutes));
-        showTimer();
-        closeSheet();
-      };
-      showTimer = () => (off > Date.now() ? say(node, "Off at", clockTime(off)) : say(node, "Sleep Timer"));
-      const height = HEAD + (SLEEP.length + 1) * OPTION + 14;
-      const pane = piece("control-sheet", { x: LEFT, y: TOP, width: WIDE, height }, 44, 0, root);
-      pane.parentElement!.classList.add("is-sheet");
-      const openSheet = () => {
-        pane.innerHTML = "";
-        text("sheet-title", "Sleep Timer", pane);
-        const running = off > Date.now();
-        const options = SLEEP.map((minutes) => ({ name: minutes < 60 ? `${minutes} minutes` : minutes === 60 ? "1 hour" : `${minutes / 60} hours`, press: set(minutes) }));
-        options.push({ name: running ? "Cancel Timer" : "Cancel", press: running ? set() : closeSheet });
-        sheet = { opener: index, index: 0, options: options.map(({ name, press }) => ({ node: text("sheet-option", name, pane), press })) };
-        root.classList.add("is-asking");
-        pick(0);
-      };
-    }
+    let signal = false; // shown in place of the name
+    const node = fill.pill("wifi", "Wi\u2011Fi", () => {
+      signal = !signal;
+      showNetwork();
+    });
+    showNetwork = () =>
+      void system.network().then(
+        (now) => {
+          say(node, now?.wireless === false ? "Network" : "Wi\u2011Fi", !now ? "Off" : signal && now.wireless ? `Signal ${Math.round(now.signal * 100)}%` : now.name);
+          node.classList.toggle("is-connected", !!now);
+        },
+        (e) => console.warn("The network is not known", e),
+      );
+    fill.pill("sliders", "Samsung Settings", leaveFor(() => actions.leave("Samsung Settings", () => system.settings())));
   }
-  const game = samsung("Game Mode", "game");
-  const circles: { symbol: SymbolName; name: string; press(): void }[] = [];
-  if (game) circles.push({ symbol: "game", name: "Game Mode", press: game });
-  if (actions.inputs) circles.push({ symbol: "plug", name: "Inputs", press: leaveFor(actions.inputs) });
-  circles.push({ symbol: "apps", name: "Arrange Apps", press: leaveFor(actions.arrange) });
-  if (actions.settings) circles.push({ symbol: "gear", name: "Settings", press: leaveFor(actions.settings) });
-  fill.circles(circles);
+  if (actions.inputs) fill.pill("plug", "Inputs", leaveFor(actions.inputs));
+  fill.pill("apps", "Arrange Apps", leaveFor(actions.arrange));
   const home = tabs.indexOf(main);
   tabs.forEach((t, i) => (t.node.style.left = `${LEFT + WIDE - 58 - (tabs.length - 1 - i) * TAB}px`));
   time.style.right = `${1920 - (LEFT + WIDE) + tabs.length * TAB + 16}px`;
@@ -308,20 +254,6 @@ export function controlCenter(
     tabs[tab]!.show?.();
   }
 
-  function pick(next: number): void {
-    if (!sheet) return;
-    sheet.index = Math.max(0, Math.min(sheet.options.length - 1, next));
-    sheet.options.forEach(({ node }, i) => node.classList.toggle("is-focused", i === sheet!.index));
-  }
-
-  function closeSheet(): void {
-    if (!sheet) return;
-    const { opener } = sheet;
-    sheet = undefined;
-    root.classList.remove("is-asking");
-    focus(opener);
-  }
-
   function stayOpen(): void {
     clearTimeout(idleTimer);
     idleTimer = window.setTimeout(close, IDLE_MS);
@@ -330,7 +262,6 @@ export function controlCenter(
   function close(): void {
     clearTimeout(idleTimer);
     if (!open) return;
-    closeSheet();
     open = false;
     root.classList.remove("is-on");
     onToggle(false);
@@ -342,7 +273,6 @@ export function controlCenter(
       time.textContent = clockTime(Date.now());
       showVolume();
       showNetwork();
-      showTimer();
       thumb.style.transition = "none"; // it slides between tabs, but not from the last time
       select(home);
       thumb.offsetWidth;
@@ -360,12 +290,6 @@ export function controlCenter(
     },
     onKey(key) {
       stayOpen();
-      if (sheet) {
-        if (key === "back") closeSheet();
-        else if (key === "ok") sheet.options[sheet.index]!.press();
-        else if (key === "up" || key === "down") pick(sheet.index + (key === "down" ? 1 : -1));
-        return;
-      }
       if (key === "back") return close();
       const control = focused();
       if (!control) {

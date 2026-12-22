@@ -120,16 +120,15 @@ export function mountSettings(stage: HTMLElement, platform: Platform, home: Home
     ];
     if (tuner) rows.push({ name: "Channels", more: true, note: "Change the order, names and favourites of your channels.", press: () => void channels(tuner) });
     return rows.concat(
-      { name: "TV Settings", more: true, note: "Picture, sound, network and updates belong to the TV. This opens Samsung’s own settings.", press: tvSettings },
+      { name: "Samsung Settings", more: true, note: "Picture, sound, network and updates: the TV lets only its own settings change these.", press: tvSettings },
       { name: "About", more: true, note: "Halo’s version and details of this TV.", press: () => void about() },
     );
   }
 
   function tvSettings(): void {
-    const menu = platform.system?.open.picture;
-    (menu ? menu() : platform.launch(platform.settingsId)).catch((e) => {
+    (platform.system ? platform.system.settings() : platform.launch(platform.settingsId)).catch((e) => {
       console.error("TV settings did not open", e);
-      toast(stage, "TV Settings couldn’t be opened");
+      toast(stage, "Samsung Settings couldn’t be opened");
     });
   }
 

@@ -1,5 +1,11 @@
 {
-  "power": "1001a8", "wifi": "100647", "timer": "1015ab", "game": "1006f9", "controls": "10070a", "tv": "1003b2",
-  "speaker": "1002a7", "silent": "1002a3", "hifi": "10074f", "gear": "1008cc", "apps": "100688", "plug": "100878",
-  "picture": "100d6a", "check": "100185", "sliders": "1007f2"
+  "wifi": "100647",
+  "controls": "10070a",
+  "tv": "1003b2",
+  "speaker": "1002a7",
+  "silent": "1002a3",
+  "gear": "1008cc",
+  "apps": "100688",
+  "plug": "100878",
+  "sliders": "1007f2"
 }

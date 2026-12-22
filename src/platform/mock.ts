@@ -60,10 +60,8 @@ export const mockPlatform: Platform = {
   volume: mockVolume(),
   settingsId: "preview.settings",
   system: {
-    powerOff: () => Promise.resolve(),
-    sleepIn: () => Promise.resolve(),
-    network: () => Promise.resolve({ name: "Home", connected: true }),
-    open: { picture: () => Promise.resolve(), sound: () => Promise.resolve(), game: () => Promise.resolve(), speakers: () => Promise.resolve(), network: () => Promise.resolve() },
+    network: () => Promise.resolve({ name: "Home", wireless: true, signal: 0.72 }),
+    settings: () => Promise.resolve(),
   },
   about: () => Promise.resolve([["Halo", "Preview"], ["TV", "Your laptop"]]),
   onResume() {}, // nothing ever covers the preview; Back closes the fake app

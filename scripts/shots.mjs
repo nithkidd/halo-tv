@@ -71,7 +71,7 @@ async function walkHome() {
   await expect("Spotify");
   await shot("2-dock");
 
-  const control = () => page.$eval(".control", (n) => n.classList.contains("is-on") && (n.querySelector(n.classList.contains("is-asking") ? ".sheet-option.is-focused" : ".piece-face.is-focused") || n.querySelector(".control-tab.is-on")).textContent.trim());
+  const control = () => page.$eval(".control", (n) => n.classList.contains("is-on") && (n.querySelector(".piece-face.is-focused") || n.querySelector(".control-tab.is-on")).textContent.trim());
   const same = (what, got, want) => got !== want && errors.push(`Control Center: ${what}: expected ${want}, got ${got}`);
   await press("ArrowUp");
   await shot("19-control");
@@ -80,20 +80,17 @@ async function walkHome() {
   same("volume button", await page.$eval(".hud.is-on .control-level", (n) => n.textContent), "25");
   await shot("21-volume");
   await press("Minus", "ArrowUp", "ArrowDown");
-  same("first control", (await control()).slice(1).trim().slice(-9), "Power Off");
-  await press("ArrowRight", "ArrowDown", "ArrowDown", "Enter");
-  same("Sleep Timer opens a list", await control(), "15 minutes");
-  await shot("32-control-sleep");
-  await press("ArrowDown", "Enter");
-  same("timer set", (await control()).includes("Off at"), true);
-  await shot("33-control-focus");
-  await press("Enter", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown");
-  same("timer can be cancelled", await control(), "Cancel Timer");
+  same("first control", (await control()).endsWith("Halo Settings"), true);
+  await press("ArrowRight");
+  same("network", (await control()).endsWith("Home"), true);
   await press("Enter");
-  same("timer cancelled", (await control()).includes("Sleep Timer"), true);
-  await press("ArrowDown", "ArrowRight");
-  same("circles", (await control()).endsWith("Settings"), true);
-  await press("ArrowUp", "ArrowUp", "ArrowUp", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight", "ArrowRight");
+  same("its signal", (await control()).endsWith("Signal 72%"), true);
+  await shot("33-control-focus");
+  await press("ArrowDown", "Enter");
+  same("Samsung Settings leaves", await control(), false);
+  await press("ArrowUp", "ArrowDown", "ArrowRight", "ArrowDown", "ArrowDown");
+  same("last control", (await control()).endsWith("Arrange Apps"), true);
+  await press("ArrowUp", "ArrowUp", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight", "ArrowRight");
   const level = () => page.$eval(".control .control-level", (n) => n.textContent);
   same("volume", await level(), "26");
   await press("Enter");
@@ -264,7 +261,7 @@ function pretendTv() {
     ApplicationControl: function (operation, uri, mime, category, data) { this.data = data; },
     ApplicationControlData: function (key, value) { this.key = key; this.value = value; },
     tvaudiocontrol: { getVolume: () => 10, setVolume() {}, isMute: () => false, setMute() {}, setVolumeChangeListener() {} },
-    systeminfo: { getPropertyValue: (name, ok) => later(ok, name === "BUILD" ? { model: "UA43BU8100" } : sources) },
+    systeminfo: { getPropertyValue: (name, ok) => later(ok, { BUILD: { model: "UA43BU8100" }, NETWORK: { networkType: "WIFI" }, WIFI_NETWORK: { ssid: "Test", signalStrength: 0.5 } }[name] || sources) },
     tvinputdevice: { registerKeyBatch: (names, ok) => later(ok), unregisterKeyBatch() {} },
     tvwindow: {
       show: (ok, fail, rect) => later(ok, calls.push("show " + rect.join(" "))),

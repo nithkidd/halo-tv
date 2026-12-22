@@ -18,14 +18,13 @@
 }
 .control-bar { position: absolute; top: 51px; left: 0; width: 1920px; height: 58px; transform-origin: 95% 50%; }
 .control.is-on .control-bar,
-.control.is-on:not(.is-asking) .control-page.is-on .piece,
-.control.is-asking .is-sheet {
+.control.is-on .control-page.is-on .piece {
   opacity: 1;
   transform: none;
   transition: opacity 0.16s linear calc(var(--order, 0) * 20ms), transform 0.44s var(--spring) calc(var(--order, 0) * 20ms);
 }
-/* What another tab or the open list replaces waits where it is, only smaller. */
-.control.is-on .control-page:not(.is-on) .piece, .control.is-asking .control-page .piece, .control.is-on:not(.is-asking) .is-sheet { transform: scale(0.85); }
+/* What another tab replaces waits where it is, only smaller. */
+.control.is-on .control-page:not(.is-on) .piece { transform: scale(0.85); }
 
 .control-time { position: absolute; top: 0; font: 500 27px/58px var(--font); }
 .control-tab { position: absolute; top: 0; width: 58px; height: 58px; font: 500 27px/58px var(--font); }
@@ -66,11 +65,6 @@
 .is-square { flex-direction: column; }
 .is-square .control-icon { width: 100%; margin-top: 26px; font: 500 94px/112px var(--font); }
 .is-square .control-words { margin-top: 18px; text-align: center; }
-.is-circle { justify-content: center; }
-.is-circle .control-icon { width: 80px; font-size: 38px; line-height: 80px; }
-/* Its name, which Apple leaves out, while it has the focus. */
-.is-circle .control-words { position: absolute; top: 108px; left: -60px; width: 215px; text-align: center; color: #fff; opacity: 0; }
-.is-circle.is-focused .control-words { opacity: 1; }
 
 .control-volume { padding: 0 30px 0 24px; }
 .control-volume .control-icon { margin-right: 20px; }
@@ -80,11 +74,6 @@
 .control-channel .control-name { flex: 1; min-width: 0; font: 500 27px/34px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .control-empty { position: absolute; top: 150px; left: 1440px; width: 400px; opacity: 0; }
 .is-on .control-page.is-on .control-empty { opacity: 1; }
-
-.control-sheet { display: block; padding: 0 14px; }
-.sheet-title { padding: 0 24px; font: 600 27px/78px var(--font); }
-.sheet-option { height: 74px; padding: 0 24px; border-radius: 37px; font: 500 27px/74px var(--font); }
-.sheet-option.is-focused { background: #f6f6f4; color: #111; }
 
 .control-track { flex: 1; height: 12px; border-radius: 6px; overflow: hidden; background: rgba(255, 255, 255, 0.24); }
 .control-fill { height: 100%; background: #fff; }

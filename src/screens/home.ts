@@ -238,7 +238,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     const screen = opened();
     if (screen) {
       // Over a picture the TV's own settings are of more use, and it stays on.
-      if (key === "settings" && screen.appId !== platform.settingsId) return void platform.system?.open.picture?.().catch((e) => console.error("TV settings did not open", e));
+      if (key === "settings" && screen.appId !== platform.settingsId) return void platform.system?.settings().catch((e) => console.error("TV settings did not open", e));
       return screen.onKey(key);
     }
     if (launcher.isOpen()) {

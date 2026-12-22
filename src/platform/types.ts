@@ -16,19 +16,17 @@ export interface Platform {
   volume?: Volume;
   /** The TV's own settings app; its tile opens Halo's instead. */
   readonly settingsId: string;
-  /** What Halo can do with the TV itself; only what was seen to work on it. */
+  /** What the TV tells Halo about itself, and the way to the rest. */
   system?: System;
   /** What there is to say about this TV, as label and value. */
   about(): Promise<[string, string][]>;
 }
 
 export interface System {
-  powerOff?(): Promise<void>;
-  /** Turns the TV off after so many minutes; without them, not any more. */
-  sleepIn?(minutes?: number): Promise<void>;
-  network?(): Promise<{ name: string; connected: boolean }>;
-  /** Samsung's own screens. `picture` is its full settings, which start with the picture mode. */
-  open: Partial<Record<"picture" | "sound" | "game" | "speakers" | "network", () => Promise<void>>>;
+  /** Nothing if there is no connection. `signal` is 0 to 1. */
+  network(): Promise<{ name: string; wireless: boolean; signal: number } | undefined>;
+  /** Samsung's own settings, laid over Halo. The TV lets no app change picture, sound or sleep timer. */
+  settings(): Promise<void>;
 }
 
 export interface Volume {

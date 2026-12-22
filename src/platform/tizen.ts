@@ -94,7 +94,16 @@ export function tizenPlatform(tizen: TizenApi): Platform {
     tuner: tizenTuner(tizen, LIVE_TV),
     volume: tizenVolume(tizen),
     settingsId: SETTINGS,
-    system: { open: { picture: () => new Promise((resolve, reject) => tizen.application.launch(MENU, resolve, reject)) } },
+    system: {
+      settings: () => new Promise((resolve, reject) => tizen.application.launch(MENU, resolve, reject)),
+      async network() {
+        const { networkType } = await property<{ networkType: string }>(tizen, "NETWORK");
+        if (networkType === "NONE") return undefined;
+        if (networkType !== "WIFI") return { name: "Ethernet", wireless: false, signal: 1 };
+        const { ssid, signalStrength } = await property<{ ssid: string; signalStrength: number }>(tizen, "WIFI_NETWORK");
+        return { name: ssid, wireless: true, signal: signalStrength };
+      },
+    },
     about: () =>
       new Promise((resolve) => {
         const rows: [string, string][] = [["Halo", tizen.application.getCurrentApplication().appInfo.version || ""]];
@@ -116,6 +125,11 @@ export function tizenPlatform(tizen: TizenApi): Platform {
       });
     },
   };
+}
+
+function property<T>(tizen: TizenApi, name: "NETWORK" | "WIFI_NETWORK"): Promise<T> {
+  const ask = tizen.systeminfo.getPropertyValue as unknown as (name: string, ok: (value: T) => void, fail: (e: Error) => void) => void;
+  return new Promise((resolve, reject) => ask.call(tizen.systeminfo, name, resolve, reject));
 }
 
 /** Runs `job` once, after Halo has been on screen without a key press for IDLE_MS. */
