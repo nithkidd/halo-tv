@@ -1,4 +1,4 @@
-import { tvosIcon } from "./icons";
+import { tvosArt } from "./icons";
 import { listenForKeys } from "./keys";
 import type { AppInfo, Platform } from "./types";
 
@@ -17,6 +17,10 @@ export interface TizenApi {
   };
 }
 
+// Samsung's TV viewer, which it may not list among the apps.
+const LIVE_TV = "org.tizen.tv-viewer";
+const liveTv: AppInfo = { id: LIVE_TV, name: "Live TV", colors: colorsFor(LIVE_TV), ...tvosArt(LIVE_TV, "Live TV") };
+
 export function tizenPlatform(tizen: TizenApi): Platform {
   return {
     name: "tizen",
@@ -24,7 +28,8 @@ export function tizenPlatform(tizen: TizenApi): Platform {
       new Promise((resolve, reject) => {
         const self = tizen.application.getCurrentApplication().appInfo.id;
         tizen.application.getAppsInfo((list) => {
-          resolve(list.filter((a) => a.show && a.id !== self).map(toAppInfo));
+          const shown = list.filter((a) => a.show && a.id !== self && a.id !== LIVE_TV);
+          resolve([liveTv].concat(shown.map(toAppInfo)));
         }, reject);
       }),
     launch: (id) => new Promise((resolve, reject) => tizen.application.launch(id, resolve, reject)),
@@ -39,14 +44,7 @@ export function tizenPlatform(tizen: TizenApi): Platform {
 
 function toAppInfo(a: TizenApp): AppInfo {
   const icon = a.iconPath ? "file://" + a.iconPath.replace(/^file:\/\//, "") : undefined;
-  const tvos = tvosIcon(a.name);
-  return {
-    id: a.id,
-    name: a.name,
-    icon,
-    wide: tvos?.url,
-    colors: tvos ? [tvos.accent, tvos.accent] : colorsFor(a.id),
-  };
+  return { id: a.id, name: a.name, icon, colors: colorsFor(a.id), ...tvosArt(a.id, a.name) };
 }
 
 /** A stable tile background for an app whose artwork we know nothing about. */

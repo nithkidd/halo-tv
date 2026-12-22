@@ -1,21 +1,26 @@
-/** Icon name -> accent colour, for the files found in icons-local/ at build time. */
-declare const __ICONS__: Record<string, string>;
+import library from "./app-icons.json" with { type: "json" };
+import type { AppInfo } from "./types";
 
-// How apps call themselves on the TV, where that differs from the icon's name.
-const aliases: Record<string, string> = {
-  appletv: "tv",
-  applemusic: "music",
-  applepodcasts: "podcasts",
-  gallery: "photos",
-  apps: "appstore",
-  amazonprimevideo: "primevideo",
-  disney: "disneyplus",
-  max: "hbomax",
-};
+type Art = Pick<AppInfo, "svg" | "wide" | "colors">;
 
-export function tvosIcon(name: string): { url: string; accent: string } | undefined {
-  const key = name.toLowerCase().replace("+", "plus").replace(/[^a-z0-9]/g, "");
-  const icon = aliases[key] || key;
-  const accent = Object.prototype.hasOwnProperty.call(__ICONS__, icon) && __ICONS__[icon];
-  return accent ? { url: `icons/${icon}.webp`, accent } : undefined;
+/** Filled in by scripts/build.mjs from src/icons/ and icons-local/. */
+declare const __ART__: Record<string, Art>;
+
+/**
+ * The tvOS icon for an installed app, or nothing if we have none. Samsung's app id
+ * is tried first: names vary, e.g. "Spotify - Music and Podcasts".
+ */
+export function tvosArt(id: string, name: string): Art | undefined {
+  const icon = iconName(id, name);
+  return icon && Object.prototype.hasOwnProperty.call(__ART__, icon) ? __ART__[icon] : undefined;
+}
+
+export function iconName(id: string, name: string): string | undefined {
+  const short = simplify(name.split(/\s[-\u2013|]\s|:|\(/)[0] || "");
+  const entry = library.find((a) => a.ids.indexOf(id) >= 0) || library.find((a) => a.names.some((n) => simplify(n) === short));
+  return entry && entry.icon;
+}
+
+function simplify(name: string): string {
+  return name.toLowerCase().replace("+", "plus").replace(/[^a-z0-9]/g, "");
 }

@@ -17,7 +17,7 @@ export interface AppInfo {
   icon?: string;
   /** URL of a tvOS icon that fills the whole tile. */
   wide?: string;
-  /** Inline SVG markup, used by the preview's stand-in apps. */
+  /** Drawn icon on a 5:3 canvas, as SVG markup without its background. */
   svg?: string;
   /** Two CSS colours for the tile background. */
   colors: [string, string];
