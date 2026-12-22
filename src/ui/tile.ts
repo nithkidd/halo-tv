@@ -16,7 +16,12 @@ export interface Tile {
   x: number;
   y: number;
   place(x: number, y: number): void;
-  focus(on: boolean): void;
+  /** `lean` is the direction the focus came in, which the icon gives way to for a moment. */
+  focus(on: boolean, lean?: string): void;
+  /** Puts it elsewhere at once, for `settle` to bring it back from. */
+  displace(dx: number, dy: number, scale: number): void;
+  /** Springs to its place after `delay` ms. A button press meanwhile takes it on from where it is. */
+  settle(delay: number): void;
 }
 
 export function createTile(app: AppInfo): Tile {
@@ -29,8 +34,12 @@ export function createTile(app: AppInfo): Tile {
   el("tile-label", node).textContent = app.name;
 
   let focused = false;
+  const at = (dx = 0, dy = 0, scale = 1) => {
+    node.style.transform = `translate3d(${tile.x + dx}px, ${tile.y + dy}px, 0) scale(${(focused ? TILE.focus : 1) * scale})`;
+  };
   const move = () => {
-    node.style.transform = `translate3d(${tile.x}px, ${tile.y}px, 0) scale(${focused ? TILE.focus : 1})`;
+    node.style.transition = "";
+    at();
   };
   const tile: Tile = {
     app,
@@ -42,10 +51,19 @@ export function createTile(app: AppInfo): Tile {
       tile.y = y;
       move();
     },
-    focus(on) {
+    focus(on, lean = "") {
       focused = on;
       node.classList.toggle("is-focused", on);
+      node.dataset.lean = lean;
       move();
+    },
+    displace(dx, dy, scale) {
+      node.style.transition = "none";
+      at(dx, dy, scale);
+    },
+    settle(delay) {
+      node.style.transition = `transform 0.5s cubic-bezier(0.3, 1.3, 0.45, 1) ${delay}ms`;
+      at();
     },
   };
   return tile;

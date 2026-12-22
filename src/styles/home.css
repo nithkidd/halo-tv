@@ -125,6 +125,39 @@
 .tile.is-focused { z-index: 2; }
 .tile.is-focused:not(.in-dock) .tile-label { opacity: 1; }
 
+/* The icon gives way a little to where the focus came in, and comes back. */
+@keyframes lean-x { 35% { transform: perspective(800px) translate3d(calc(var(--lean) * 5px), 0, 0) rotateY(calc(var(--lean) * 11deg)); } }
+@keyframes lean-y { 35% { transform: perspective(800px) translate3d(0, calc(var(--lean) * 5px), 0) rotateX(calc(var(--lean) * -11deg)); } }
+.tile[data-lean="right"], .tile[data-lean="down"] { --lean: 1; }
+.tile[data-lean="left"], .tile[data-lean="up"] { --lean: -1; }
+.tile[data-lean="right"] .tile-face, .tile[data-lean="right"] .tile-sheen, .tile[data-lean="left"] .tile-face, .tile[data-lean="left"] .tile-sheen { animation: lean-x 0.42s ease-out; }
+.tile[data-lean="up"] .tile-face, .tile[data-lean="up"] .tile-sheen, .tile[data-lean="down"] .tile-face, .tile[data-lean="down"] .tile-sheen { animation: lean-y 0.42s ease-out; }
+
+/* Light that passes over the focused icon once the remote rests. One for all tiles; it fades
+   out before its own edges, as nothing clips it to the round corners. */
+.sweep { position: absolute; z-index: 3; width: 260px; height: 156px; pointer-events: none; }
+.sweep::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 55px;
+  width: 150px;
+  height: 164px;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0));
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.sweep.is-on::before { animation: sweep 0.8s ease-in-out 0.3s; }
+@keyframes sweep {
+  from { transform: translate3d(-62px, 0, 0); opacity: 0; }
+  50% { opacity: 1; }
+  to { transform: translate3d(62px, 0, 0); opacity: 0; }
+}
+.is-calm .tile-face, .is-calm .tile-sheen, .is-calm .sweep::before { animation: none !important; }
+
+/* Home comes up as Halo starts. */
+.is-arriving .scroll { opacity: 0; }
+
 /* Rearranging: every tile but the held one wobbles. */
 @keyframes wobble {
   from { transform: rotate(-0.9deg); }
