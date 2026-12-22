@@ -50,8 +50,10 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   // --- Glass, baked for the resting and the scrolled position
   const clear = makeBackdrop(wallpaper);
   const dim = makeBackdrop(soft);
-  const dock = glassPane("dock", 58, { rect: DOCK, backdrop: clear }, { rect: { ...DOCK, y: DOCK.y - GRID_SCROLL }, backdrop: dim });
-  const clock = glassPane("clock-pane", 32, { rect: CLOCK, backdrop: clear });
+  const dock = glassPane("dock", 58, DOCK, { ...DOCK, y: DOCK.y - GRID_SCROLL });
+  const clock = glassPane("clock-pane", 32, CLOCK);
+  dock.bake(clear, dim);
+  clock.bake(clear);
   place(dock.node, DOCK);
   place(clock.node, CLOCK);
   startClock(clock.node);
@@ -94,12 +96,16 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   const has = (id: string) => apps.some((a) => a.id === id);
   const control = controlCenter(
     stage,
-    clear,
     platform,
     {
       inputs: platform.inputs && (() => openTile((a) => a.id === platform.inputs?.appId)),
       settings: has(platform.settingsId) ? () => openTile((a) => a.id === platform.settingsId) : undefined,
       arrange: () => setEditing(true),
+      leave: (name, open) =>
+        void open().catch((e) => {
+          console.error("Shortcut failed", name, e);
+          toast(stage, `${name} couldn’t be opened`);
+        }),
       channel: (id) => openTile((a) => a.id === platform.tuner?.appId, id),
     },
     (open) => {
@@ -107,15 +113,20 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
       tiles[focused]?.focus(!open); // only one thing at a time has the focus
     },
   );
-  release(clear.sharp, clear.frosted, dim.sharp, dim.frosted);
+  release(dim.sharp, dim.frosted);
+  // Home comes first; nobody opens Control Center this soon.
+  setTimeout(() => {
+    control.bake(clear);
+    release(clear.sharp, clear.frosted);
+  }, REST_MS * 2);
 
-  let hung = load("wallpaper", "");
+  let painted = load("wallpaper", "");
   /** Applies the wallpaper, glass and motion chosen in Settings. */
   function look(): void {
     stage.classList.toggle("is-solid", load("solid", false));
     stage.classList.toggle("is-calm", load("calm", false));
-    if (load("wallpaper", "") === hung) return;
-    hung = load("wallpaper", "");
+    if (load("wallpaper", "") === painted) return;
+    painted = load("wallpaper", "");
     const next = paint();
     stage.replaceChild(next.sharp, wallpaper);
     stage.replaceChild(next.soft, soft);

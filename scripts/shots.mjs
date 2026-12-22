@@ -85,9 +85,9 @@ async function walkHome() {
   same("mute", await control(), "Off");
   await press("Enter", "ArrowDown", "ArrowRight");
   same("grid", await control(), "Settings");
-  await press("ArrowDown", "ArrowLeft", "Enter");
+  await press("ArrowRight", "Enter");
   same("mute button", await page.$eval(".control-button.is-active", (n) => n.textContent.trim()), "Mute");
-  await press("Enter", "ArrowUp", "ArrowUp", "ArrowUp", "ArrowRight");
+  await press("Enter", "ArrowUp", "ArrowUp", "ArrowRight");
   await wait(200);
   await press("ArrowDown", "ArrowDown");
   await shot("20-control-live");

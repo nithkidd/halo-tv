@@ -1,34 +1,49 @@
+import bluetooth from "@phosphor-icons/core/assets/bold/bluetooth-bold.svg";
+import wifi from "@phosphor-icons/core/assets/bold/wifi-high-bold.svg";
+import size from "@phosphor-icons/core/assets/fill/frame-corners-fill.svg";
 import gear from "@phosphor-icons/core/assets/fill/gear-fill.svg";
 import inputs from "@phosphor-icons/core/assets/fill/plugs-fill.svg";
 import general from "@phosphor-icons/core/assets/fill/sliders-horizontal-fill.svg";
+import quick from "@phosphor-icons/core/assets/fill/faders-fill.svg";
 import silent from "@phosphor-icons/core/assets/fill/speaker-slash-fill.svg";
 import squares from "@phosphor-icons/core/assets/fill/squares-four-fill.svg";
 import television from "@phosphor-icons/core/assets/fill/television-simple-fill.svg";
 import type { Backdrop, Rect } from "../engine/glass";
 import { load } from "../engine/store";
 import { logoCard, text } from "../live/parts";
-import type { Channel, Key, Tuner, Volume } from "../platform/types";
+import type { Channel, Key, Platform, ShortcutName } from "../platform/types";
 import { el } from "../ui/dom";
-import { glassPane } from "../ui/glass-pane";
+import { glassPane, type GlassPane } from "../ui/glass-pane";
 import { stepVolume, volumeMeter } from "../ui/volume-hud";
 
 // Above the dock and away from the tiles, so the glass only ever covers the wallpaper.
-const PANEL: Rect = { x: 1320, y: 48, width: 520, height: 706 };
+const LEFT = 1320;
+const WIDTH = 520;
+const PILL = 92; // height
+const TOP = 292; // of what the tabs show
+const STEP = PILL + 14;
+const ROUND = 112;
+const PER_ROW = 4;
+const CLARITY = 0.55;
 const IDLE_MS = 20_000;
 const CHANNELS = 4;
+
+const icons: Record<ShortcutName, string> = { "Quick Menu": quick, Bluetooth: bluetooth, "Wi\u2011Fi": wifi, "Picture Size": size };
 
 export interface Actions {
   inputs?(): void;
   settings?(): void;
   arrange(): void;
   channel(id: string): void;
+  /** Something that takes the screen, named for when it fails. */
+  leave(name: string, open: () => Promise<void>): void;
 }
 
 export interface ControlCenter {
   isOpen(): boolean;
   open(): void;
   close(): void;
-  /** For another wallpaper. */
+  /** Makes the glass, for the wallpaper as it is now. */
   bake(backdrop: Backdrop): void;
   /** Shows the volume as it is now. */
   refresh(): void;
@@ -50,22 +65,35 @@ interface Tab {
   show?(): void;
 }
 
-/** The panel behind the clock, after tvOS. `onToggle` hears when it opens and closes. */
+/**
+ * Pieces of clear glass that spring out of the clock, after tvOS. Each is a layer of its own,
+ * so moving them costs the TV no painting.
+ * `onToggle` hears when it opens and closes.
+ */
 export function controlCenter(
   stage: HTMLElement,
-  backdrop: Backdrop,
-  from: { volume?: Volume; tuner?: Tuner },
+  from: Pick<Platform, "volume" | "tuner" | "shortcuts">,
   actions: Actions,
   onToggle: (open: boolean) => void,
 ): ControlCenter {
   const { volume, tuner } = from;
-  const pane = glassPane("control", 58, { rect: PANEL, backdrop });
-  pane.node.style.left = PANEL.x + "px";
-  pane.node.style.top = PANEL.y + "px";
-  stage.append(pane.node);
-  const time = text("control-time", "", pane.node);
-  const date = text("control-date dimmed", "", pane.node);
-  const bar = el("control-tabs", pane.node);
+  const root = el("control", stage);
+  const panes: GlassPane[] = [];
+  /** A piece of glass; `order` is its turn to appear. Returns what lies on it. */
+  const piece = (className: string, rect: Rect, order: number, parent: HTMLElement): HTMLElement => {
+    const pane = glassPane("piece", Math.min(rect.width, rect.height) / 2, rect, undefined, CLARITY);
+    pane.node.style.left = rect.x + "px";
+    pane.node.style.top = rect.y + "px";
+    pane.node.style.setProperty("--order", String(order));
+    panes.push(pane);
+    parent.append(pane.node);
+    return el("piece-face " + className, pane.node);
+  };
+  const clock = el("control-clock", root);
+  const time = text("control-time", "", clock);
+  const date = text("control-date dimmed", "", clock);
+  const bar = piece("control-tabs", { x: LEFT, y: 200, width: from.tuner ? 208 : 104, height: 72 }, 1, root);
+  const thumb = el("control-thumb", bar);
 
   let open = false;
   let idleTimer = 0;
@@ -75,7 +103,7 @@ export function controlCenter(
   const tabs: Control[] = [];
 
   const addTab = (icon: string): Tab => {
-    const tab: Tab = { page: el("control-page", pane.node), rows: [] };
+    const tab: Tab = { page: el("control-page", root), rows: [] };
     const node = el("control-tab", bar);
     node.innerHTML = icon;
     tabs.push({ node, tab });
@@ -90,7 +118,7 @@ export function controlCenter(
   const first = addTab(general);
   let showVolume = () => {};
   if (volume) {
-    const node = el("control-volume", first.page);
+    const node = piece("control-volume", { x: LEFT, y: TOP, width: WIDTH, height: PILL }, 2, first.page);
     const meter = volumeMeter(node, volume);
     first.rows.push([{ node, step: (by) => stepVolume(volume, by), press: () => volume.mute(!volume.get().muted) }]);
     showVolume = () => {
@@ -99,10 +127,12 @@ export function controlCenter(
     };
     volume.onChange(() => open && showVolume());
   }
-  const grid = el("control-grid", first.page);
   const buttons: Control[] = [];
   const button = (icon: string, name: string, press: () => void) => {
-    const node = el("control-button", grid);
+    const i = buttons.length;
+    const x = LEFT + (i % PER_ROW) * ((WIDTH - ROUND) / (PER_ROW - 1));
+    const y = TOP + (volume ? STEP + 6 : 0) + Math.floor(i / PER_ROW) * (ROUND + 56);
+    const node = piece("control-button", { x, y, width: ROUND, height: ROUND }, 3 + i, first.page);
     el("control-icon", node).innerHTML = icon;
     text("control-name", name, node);
     buttons.push({ node, press });
@@ -111,28 +141,39 @@ export function controlCenter(
   if (actions.inputs) button(inputs, "Inputs", leaveFor(actions.inputs));
   if (actions.settings) button(gear, "Settings", leaveFor(actions.settings));
   const muteButton = volume && button(silent, "Mute", () => volume.mute(!volume.get().muted));
-  button(squares, "Arrange Apps", leaveFor(actions.arrange));
-  for (let i = 0; i < buttons.length; i += 2) first.rows.push(buttons.slice(i, i + 2));
+  button(squares, "Arrange", leaveFor(actions.arrange));
+  from.shortcuts?.forEach(({ name, open }) => button(icons[name], name, leaveFor(() => actions.leave(name, open))));
+  for (let i = 0; i < buttons.length; i += PER_ROW) first.rows.push(buttons.slice(i, i + PER_ROW));
   current = first;
 
   // --- Live TV: favourites, then what was watched last
   if (tuner) {
     const live = addTab(television);
     let channels: Channel[] = [];
-    const list = () => {
-      const ids = load("favourites", []).concat(load("recent", []));
-      const wanted = ids.map((id) => channels.find((c) => c.id === id)).concat(channels);
-      const chosen = wanted.filter((c, i): c is Channel => !!c && wanted.indexOf(c) === i).slice(0, CHANNELS);
-      live.page.innerHTML = "";
-      live.rows = chosen.map((channel) => {
-        const node = el("control-channel", live.page);
+    const lines = Array.from({ length: CHANNELS }, (_, i) =>
+      piece("control-channel", { x: LEFT, y: TOP + i * STEP, width: WIDTH, height: PILL }, 2 + i, live.page),
+    );
+    const show = (chosen: Channel[]) => {
+      lines.forEach((node, i) => {
+        node.innerHTML = "";
+        node.parentElement!.style.visibility = chosen[i] ? "" : "hidden";
+      });
+      live.rows = chosen.map((channel, i) => {
+        const node = lines[i]!;
         logoCard(channel, node);
         text("control-name", channel.name, node);
         return [{ node, press: leaveFor(() => actions.channel(channel.id)) }];
       });
     };
+    const empty = text("control-empty dimmed", "", live.page);
+    const list = () => {
+      const ids = load("favourites", []).concat(load("recent", []));
+      const wanted = ids.map((id) => channels.find((c) => c.id === id)).concat(channels);
+      show(wanted.filter((c, i): c is Channel => !!c && wanted.indexOf(c) === i).slice(0, CHANNELS));
+    };
     live.show = () => {
       if (channels.length) return list();
+      show([]);
       tuner.channels().then(
         (all) => {
           channels = all;
@@ -140,8 +181,7 @@ export function controlCenter(
         },
         (e) => {
           console.warn("No channels", e);
-          live.page.innerHTML = "";
-          text("control-empty dimmed", "No channels found", live.page);
+          empty.textContent = "No channels found";
         },
       );
     };
@@ -161,7 +201,8 @@ export function controlCenter(
 
   function select(tab: Tab): void {
     current = tab;
-    tabs.forEach((t) => {
+    tabs.forEach((t, i) => {
+      if (t.tab === tab) thumb.style.transform = `translate3d(${i * 104}px, 0, 0)`;
       t.node.classList.toggle("is-on", t.tab === tab);
       t.tab?.page.classList.toggle("is-on", t.tab === tab);
     });
@@ -177,7 +218,7 @@ export function controlCenter(
     clearTimeout(idleTimer);
     if (!open) return;
     open = false;
-    pane.node.classList.remove("is-on");
+    root.classList.remove("is-on");
     onToggle(false);
   }
 
@@ -192,12 +233,12 @@ export function controlCenter(
       select(first);
       focus(1, 0);
       open = true;
-      pane.node.classList.add("is-on");
+      root.classList.add("is-on");
       onToggle(true);
       stayOpen();
     },
     close,
-    bake: (next) => pane.bake(next),
+    bake: (next) => panes.forEach((pane) => pane.bake(next)),
     refresh() {
       showVolume();
       stayOpen();

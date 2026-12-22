@@ -16,9 +16,13 @@ export interface Platform {
   volume?: Volume;
   /** The TV's own settings app; its tile opens Halo's instead. */
   readonly settingsId: string;
+  /** Samsung's own small screens that Halo can open, for what only the TV can change. */
+  shortcuts?: { name: ShortcutName; open(): Promise<void> }[];
   /** What there is to say about this TV, as label and value. */
   about(): Promise<[string, string][]>;
 }
+
+export type ShortcutName = "Quick Menu" | "Bluetooth" | "Wi\u2011Fi" | "Picture Size";
 
 export interface Volume {
   /** `level` is 0 to 100. */

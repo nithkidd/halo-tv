@@ -1,39 +1,81 @@
-/* Control Center. One layer that slides and fades; inside it only small parts repaint. */
-.control {
-  z-index: 3;
-  padding: 36px 32px;
+/* Control Center: pieces of glass that spring out of the clock one after another. Each
+   moves as a layer of its own; closing is quicker and all at once. */
+.control { --spring: cubic-bezier(0.3, 1.45, 0.45, 1); position: absolute; top: 0; left: 0; z-index: 3; }
+.control-clock { position: absolute; top: 40px; left: 1328px; width: 512px; transform-origin: 90% 20%; }
+.control-clock, .piece {
   opacity: 0;
-  transform: translate3d(48px, -24px, 0);
   will-change: transform, opacity;
-  transition: opacity 0.2s, transform var(--slide);
+  transform: translate3d(60px, -70px, 0) scale(0.55);
+  transition: opacity 0.14s, transform 0.22s cubic-bezier(0.4, 0, 0.8, 0.6);
 }
-.control.is-on { opacity: 1; transform: translate3d(0, 0, 0); }
+.control.is-on .control-clock,
+.control.is-on > .piece,
+.control.is-on .control-page.is-on .piece {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.16s linear calc(var(--order, 0) * 24ms), transform 0.46s var(--spring) calc(var(--order, 0) * 24ms);
+}
+/* The other tab's pieces wait where they are, only smaller. */
+.control.is-on .control-page:not(.is-on) .piece { transform: scale(0.8); }
 .is-control .clock-pane { opacity: 0; }
-.control > :not(canvas) { position: relative; }
-.control-time { font: var(--title-1); font-size: 84px; line-height: 92px; letter-spacing: -2px; padding-left: 8px; }
-.control-date { padding-left: 12px; }
+.is-control .wallpaper-soft { opacity: 0.8; }
 
-.control-tabs { display: flex; margin: 22px 0 18px; }
-.control-tab { width: 104px; height: 68px; margin-right: 12px; padding: 14px 32px; border-radius: 34px; }
+/* The wallpaper behind it is out of focus, so the clear glass stands out. */
+.piece { box-shadow: 0 16px 36px rgba(8, 10, 34, 0.3); }
+.piece-face {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 56px;
+  background: rgba(18, 20, 52, 0.16);
+  will-change: transform;
+  transition: transform 0.3s var(--spring);
+}
+.piece-face.is-focused { background: #fff; color: #111; transform: scale(1.06); box-shadow: 0 20px 44px rgba(8, 10, 34, 0.42); }
+
+.control-time { font: var(--title-1); font-size: 84px; line-height: 92px; letter-spacing: -2px; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.25); }
+.control-date { padding-left: 4px; }
+
+.control-tabs { display: flex; }
+.control-tab { position: relative; width: 104px; height: 72px; padding: 16px 32px; border-radius: 36px; transition: transform 0.3s var(--spring); }
 .control-tab svg { display: block; width: 40px; height: 40px; fill: currentColor; }
-.control-tab.is-on { background: rgba(255, 255, 255, 0.24); }
-.control-page { display: none; }
-.control-page.is-on { display: block; }
+.control-tab.is-focused { color: #111; }
+.control-tab.is-focused { background: #fff; transform: scale(1.1); }
+.control-thumb {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 92px;
+  height: 60px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.3);
+  will-change: transform;
+  transition: transform 0.36s var(--spring);
+}
 
-.control-volume, .control-button, .control-channel { border-radius: 40px; background: rgba(16, 18, 44, 0.34); }
-.control-volume, .control-channel { display: flex; align-items: center; height: 88px; padding: 0 28px; }
-.control-grid { display: flex; flex-wrap: wrap; justify-content: space-between; }
-.control-button { width: 220px; height: 138px; margin-top: 16px; padding: 22px 26px; }
-.control-button .control-name { margin-top: 12px; font: 600 25px/36px var(--font); white-space: nowrap; }
-.control-button.is-active .control-icon { color: #ff9f0a; }
-.control-channel { height: 88px; margin-bottom: 12px; padding: 0 18px; }
-.control-channel .logo-card { width: 110px; height: 66px; margin-right: 24px; border-radius: 22px; }
+.control-volume, .control-channel { display: flex; align-items: center; padding: 0 30px; }
+.control-channel { padding: 0 16px; }
+.control-channel .logo-card { width: 106px; height: 62px; margin-right: 24px; border-radius: 30px; }
 .control-channel .logo-name { font-size: 15px; line-height: 18px; }
-.control-empty { padding: 60px 12px; }
-.control .is-focused { background: #fff; color: #111; }
+.control-empty { position: absolute; top: 330px; left: 1328px; width: 500px; }
+.control-button { display: flex; align-items: center; justify-content: center; }
+.control-button .control-icon { width: 50px; height: 50px; margin: 0; }
+.control-button .control-icon svg { width: 50px; height: 50px; }
+.control-button .control-name {
+  position: absolute;
+  top: 118px;
+  left: -14px;
+  width: 140px;
+  color: #fff;
+  font: 500 23px/30px var(--font);
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
+}
+.control-button.is-active .control-icon { color: #ff9f0a; }
 .control-icon { flex: none; width: 44px; height: 44px; margin-right: 24px; }
 .control-icon svg { display: block; width: 44px; height: 44px; fill: currentColor; }
-.control-track { flex: 1; height: 12px; border-radius: 6px; overflow: hidden; background: rgba(255, 255, 255, 0.24); }
+.control-track { flex: 1; height: 14px; border-radius: 7px; overflow: hidden; background: rgba(255, 255, 255, 0.28); }
 .control-fill { height: 100%; background: #fff; }
 .is-focused .control-track { background: rgba(0, 0, 0, 0.16); }
 .is-focused .control-fill { background: #111; }

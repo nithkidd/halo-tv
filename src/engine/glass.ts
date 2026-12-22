@@ -57,15 +57,19 @@ export function release(...canvases: HTMLCanvasElement[]): void {
 /**
  * Only the corners are worked out pixel by pixel, which is slow on the TV. The middle
  * is one drawing, and along a straight side every line of the rim is one too.
- * The radius must be at least the rim's width.
+ * The radius must be at least the rim's width. `clarity` is how much of what is behind shows
+ * unfrosted in the middle, 0 to 1; clear glass also has a brighter outline.
  */
-export function bakeGlass(backdrop: Backdrop, rect: Rect, radius: number): HTMLCanvasElement {
+export function bakeGlass(backdrop: Backdrop, rect: Rect, radius: number, clarity = 0): HTMLCanvasElement {
   const { x: left, y: top, width: w, height: h } = rect;
   const { canvas, ctx } = newCanvas(w, h);
   const copy = (from: HTMLCanvasElement, sx: number, sy: number, x: number, y: number, cw: number, ch: number) =>
     ctx.drawImage(from, left + sx, top + sy, cw, ch, x, y, cw, ch);
 
   copy(backdrop.frosted, 0, 0, 0, 0, w, h);
+  ctx.globalAlpha = clarity;
+  copy(backdrop.sharp, 0, 0, 0, 0, w, h);
+  ctx.globalAlpha = 1;
   ctx.fillStyle = `rgba(255, 255, 255, ${TINT})`;
   ctx.fillRect(0, 0, w, h);
 
@@ -80,10 +84,10 @@ export function bakeGlass(backdrop: Backdrop, rect: Rect, radius: number): HTMLC
       const sy = clamp(y - ny * reach, h - 1);
       ctx.clearRect(x, y, cw, ch);
       copy(backdrop.frosted, sx, sy, x, y, cw, ch);
-      ctx.globalAlpha = rim(depth);
+      ctx.globalAlpha = clarity + (1 - clarity) * rim(depth);
       copy(backdrop.sharp, sx, sy, x, y, cw, ch);
       ctx.globalAlpha = 1;
-      ctx.fillStyle = `rgba(255, 255, 255, ${whiteness(depth, nx, ny)})`;
+      ctx.fillStyle = `rgba(255, 255, 255, ${whiteness(depth, nx, ny, clarity)})`;
       ctx.fillRect(x, y, cw, ch);
       if (depth < 1) {
         ctx.globalCompositeOperation = "destination-out"; // antialiased outline
@@ -99,12 +103,12 @@ export function bakeGlass(backdrop: Backdrop, rect: Rect, radius: number): HTMLC
   }
 
   for (const right of [false, true]) {
-    for (const bottom of [false, true]) bakeCorner(ctx, backdrop, rect, radius, right, bottom);
+    for (const bottom of [false, true]) bakeCorner(ctx, backdrop, rect, radius, clarity, right, bottom);
   }
   return canvas;
 }
 
-function bakeCorner(ctx: CanvasRenderingContext2D, backdrop: Backdrop, rect: Rect, radius: number, right: boolean, bottom: boolean): void {
+function bakeCorner(ctx: CanvasRenderingContext2D, backdrop: Backdrop, rect: Rect, radius: number, clarity: number, right: boolean, bottom: boolean): void {
   const x0 = right ? rect.width - radius : 0;
   const y0 = bottom ? rect.height - radius : 0;
   // The rim samples towards the middle, so read a little more than the corner itself.
@@ -129,15 +133,15 @@ function bakeCorner(ctx: CanvasRenderingContext2D, backdrop: Backdrop, rect: Rec
 
       let sx = x0 + x;
       let sy = y0 + y;
-      let edge = 0;
+      let edge = clarity;
       let white = TINT;
       if (depth < BEZEL) {
         const nx = (right ? ox : -ox) / corner;
         const ny = (bottom ? oy : -oy) / corner;
         sx = clamp(Math.round(sx - nx * bend(depth)), rect.width - 1);
         sy = clamp(Math.round(sy - ny * bend(depth)), rect.height - 1);
-        edge = rim(depth);
-        white = whiteness(depth, nx, ny);
+        edge = clarity + (1 - clarity) * rim(depth);
+        white = whiteness(depth, nx, ny, clarity);
       }
       const from = ((sy - ry) * rw + sx - rx) * 4;
       const i = (y * radius + x) * 4;
@@ -162,11 +166,11 @@ function bend(depth: number): number {
 }
 
 /** Tint plus the lit line along the outline. (nx, ny) points outwards. */
-function whiteness(depth: number, nx: number, ny: number): number {
+function whiteness(depth: number, nx: number, ny: number, clarity: number): number {
   const facing = nx * LIGHT.x + ny * LIGHT.y;
   const lit = (facing > 0 ? facing : -facing * 0.55) ** 2;
   const line = Math.max(0, 1 - Math.abs(depth - 1.2) / 1.8);
-  const shine = (0.1 + 0.75 * lit) * line + 0.1 * rim(depth) * lit;
+  const shine = Math.min(1, ((0.1 + 0.75 * lit) * line + 0.1 * rim(depth) * lit) * (1 + clarity));
   return TINT + (1 - TINT) * shine;
 }
 
