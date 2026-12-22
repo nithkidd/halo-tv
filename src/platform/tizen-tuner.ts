@@ -46,8 +46,8 @@ export function tizenTuner(tv: TunerApi, appId: string): Tuner {
       }
     },
     async tune(id) {
+      await useAerial(tv); // first: showing HDMI for even a moment makes the TV jump to that device
       await showPicture();
-      await useAerial(tv);
       const [major, minor] = id.split("-").map(Number) as [number, number];
       // Only the numbers: given the whole channel object, this TV finds nothing.
       await new Promise<void>((resolve, reject) =>

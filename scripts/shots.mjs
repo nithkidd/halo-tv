@@ -356,7 +356,7 @@ async function walkPretendTv() {
   check("Home is back", await page.evaluate(() => document.querySelectorAll(".live.is-on, .is-live, .launch.is-open").length), 0);
   await press("Backspace", "Enter");
   await wait(900);
-  check("Live TV after HDMI", await page.evaluate("calls.slice(-2).join()"), "source TV1,tune 80");
+  check("Live TV after HDMI", await page.evaluate("calls.slice(-3).join()"), "source TV1,show 0px 0px 1920px 1080px,tune 80");
   await press("Backspace");
   if (await page.$eval(".live", (n) => n.classList.contains("is-on"))) await press("Backspace");
   await wait(900);
