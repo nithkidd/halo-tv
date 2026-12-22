@@ -15,9 +15,13 @@ export interface SourceApi {
     show(ok: () => void, fail: Fail, rect: string[], type: "MAIN", z: "BEHIND"): void;
     hide(ok: () => void, fail: Fail, type: "MAIN"): void;
     getSource(type: "MAIN"): Source;
+    getVideoResolution(type: "MAIN"): object;
     setSource(source: Source, ok: () => void, fail: Fail, type: "MAIN"): void;
   };
 }
+
+const PICTURE_MS = 3000; // a device that sends nothing gets no more than this
+const LOOK_MS = 150;
 
 export const FULL = ["0px", "0px", "1920px", "1080px"];
 
@@ -33,6 +37,18 @@ async function setSource(tv: SourceApi, type: string, number?: number): Promise<
   const source = all.find((s) => s.type === type && (number === undefined || s.number === number));
   if (!source) throw new Error(`The TV has no ${type} ${number || ""}`);
   await new Promise<void>((resolve, reject) => tv.tvwindow.setSource(source, () => resolve(), reject, "MAIN"));
+}
+
+/** Switching is done well before the picture arrives; until then the TV knows no size for it. */
+async function pictureArrived(tv: SourceApi): Promise<void> {
+  for (let waited = 0; waited < PICTURE_MS; waited += LOOK_MS) {
+    try {
+      tv.tvwindow.getVideoResolution("MAIN");
+      return;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, LOOK_MS));
+    }
+  }
 }
 
 /** After HDMI the TV must be told to go back to the aerial before it can tune. */
@@ -53,7 +69,10 @@ export function tizenInputs(tv: SourceApi, appId: string): Inputs {
     },
     async show(number) {
       await new Promise<void>((resolve, reject) => tv.tvwindow.show(() => resolve(), reject, FULL, "MAIN", "BEHIND"));
+      const now = tv.tvwindow.getSource("MAIN");
+      if (now.type === "HDMI" && now.number === number) return; // switching again would blank the screen
       await setSource(tv, "HDMI", number);
+      await pictureArrived(tv);
     },
     stop() {
       tv.tvwindow.hide(() => {}, (e) => console.warn("Picture did not close", e), "MAIN");

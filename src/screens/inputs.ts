@@ -47,6 +47,7 @@ export function mountInputs(stage: HTMLElement, inputs: Inputs, onClose: () => v
       await inputs.show(input.number);
       if (!open || showing !== input) return;
       root.classList.remove("is-lost");
+      if (document.documentElement.classList.contains("is-live")) return;
       seeThrough(true);
       toast(stage, `HDMI ${input.number}`);
     } catch (e) {
@@ -70,7 +71,7 @@ export function mountInputs(stage: HTMLElement, inputs: Inputs, onClose: () => v
     appId: inputs.appId,
     isOpen: () => open,
     async open() {
-      const again = showing; // back from another app
+      if (open && showing) return show(showing); // Halo was covered: the picture just goes on
       open = true;
       clearTimeout(stopTimer);
       try {
@@ -82,10 +83,10 @@ export function mountInputs(stage: HTMLElement, inputs: Inputs, onClose: () => v
       if (!open) return; // Back was pressed meanwhile
       const connected = list.filter((i) => i.connected);
       index = Math.max(0, list.indexOf(connected[0] as Input));
-      pick();
+      root.classList.remove("is-lost");
       coverTimer = window.setTimeout(() => root.classList.add("is-on"), COVER_MS);
-      const only = again || (connected.length === 1 ? connected[0] : undefined);
-      if (only) void show(only);
+      if (connected.length === 1) void show(connected[0] as Input);
+      else pick();
     },
     onKey(key: Key) {
       if (key === "back") {

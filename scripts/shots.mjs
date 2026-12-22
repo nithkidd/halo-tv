@@ -207,6 +207,7 @@ function pretendTv() {
   const channel = (major) => Object.create({ major, minor: 0, channelName: "" });
   const sources = { connected: [{ type: "TV", number: 1 }, { type: "HDMI", number: 2 }], disconnected: [{ type: "HDMI", number: 1 }] };
   let source = sources.connected[0];
+  let switched = 0;
   let current = 43;
   window.tizen = {
     application: {
@@ -223,9 +224,14 @@ function pretendTv() {
       show: (ok, fail, rect) => later(ok, calls.push("show " + rect.join(" "))),
       hide: (ok) => later(ok, calls.push("hide")),
       getSource: () => source,
+      getVideoResolution() {
+        if (Date.now() - switched < 400) throw new Error("Failed to get video resolution");
+        return {};
+      },
       setSource(next, ok) {
         if (sources.connected.concat(sources.disconnected).indexOf(next) < 0) throw new TypeError("Cannot convert to SystemInfoVideoSourceInfo");
         later(ok, calls.push("source " + next.type + next.number), (source = next));
+        switched = Date.now();
       },
     },
     tvchannel: {
@@ -300,6 +306,12 @@ async function walkPretendTv() {
   await press("ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "Enter");
   await wait(700);
   check("shows HDMI", await last(), "source HDMI2");
+  check("no choices with one device", await page.evaluate(() => !document.querySelector(".is-on.is-lost")), true);
+  await page.waitForSelector(".is-live");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); // Halo was covered for a moment
+  await wait(300);
+  check("does not switch again", await page.evaluate(() => calls.filter((c) => c === "source HDMI2").length), 1);
+  check("picture stays", await page.evaluate(() => document.documentElement.classList.contains("is-live")), true);
   check("layers over HDMI", await covers(), "");
   await press("Enter");
   await wait(300);
