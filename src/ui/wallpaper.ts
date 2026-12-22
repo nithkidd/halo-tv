@@ -1,4 +1,5 @@
 import { newCanvas } from "../engine/glass";
+import autumn from "../photos/autumn.jpg";
 
 interface Palette {
   name: string;
@@ -10,7 +11,7 @@ interface Palette {
   ridges: [string, string][];
 }
 
-export const wallpapers: Palette[] = [
+const drawn: Palette[] = [
   {
     name: "Dusk",
     sky: ["#16264f", "#4a4f8c", "#c8708a", "#ffb98a"],
@@ -43,13 +44,33 @@ export const wallpapers: Palette[] = [
   },
 ];
 
-/** Mountain ridges, drawn in code so there is no image to ship or license. */
+/** Detail for the glass to bend, as in Apple's own pictures. */
+const photos = [{ name: "Autumn", url: autumn, image: undefined as HTMLImageElement | undefined }];
+
+export const wallpapers: { name: string }[] = [...drawn, ...photos];
+
+/** Loads the wallpaper if it is a photo; drawWallpaper needs that first. */
+export async function wallpaperReady(name: string): Promise<void> {
+  const photo = photos.find((p) => p.name === name);
+  if (!photo || photo.image) return;
+  const image = new Image();
+  image.src = photo.url;
+  await image.decode();
+  photo.image = image;
+}
+
+/** A photo, or mountain ridges drawn in code. */
 export function drawWallpaper(name = "", width = 1920): HTMLCanvasElement {
-  const { sky: colors, light, ridges } = wallpapers.find((w) => w.name === name) || wallpapers[0]!;
   const W = 1920;
   const H = 1080;
   const { canvas, ctx } = newCanvas(width, (width * H) / W);
   ctx.scale(width / W, width / W);
+  const image = photos.find((p) => p.name === name)?.image;
+  if (image) {
+    ctx.drawImage(image, 0, 0, W, H);
+    return canvas;
+  }
+  const { sky: colors, light, ridges } = drawn.find((w) => w.name === name) || drawn[0]!;
 
   const sky = ctx.createLinearGradient(0, 0, 0, 800);
   [0, 0.4, 0.7, 1].forEach((at, i) => sky.addColorStop(at, colors[i]!));

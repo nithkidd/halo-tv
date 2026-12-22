@@ -100,7 +100,7 @@ const buildOptions = {
   },
   loader: {
     ".png": "file",
-    ".jpg": "file",
+    ".jpg": "dataurl", // the glass may not read the pixels of a picture from file://
     ".webp": "file",
     ".svg": "text",
     ".woff2": "file",

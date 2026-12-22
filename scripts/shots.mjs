@@ -492,6 +492,15 @@ async function walkSettings() {
   await shot("31-home-forest");
   await press("ArrowUp");
   await shot("35-control-forest");
+
+  // A photo, from the start; the first tile is Home's own.
+  await page.evaluate(() => localStorage.setItem("halo.wallpaper", '"Autumn"'));
+  await page.reload();
+  await page.waitForSelector(".tile.is-focused");
+  await wait(1200); // Control Center's glass comes after Home
+  await shot("36-home-photo");
+  await press("ArrowUp");
+  await shot("37-control-photo");
 }
 
 try {

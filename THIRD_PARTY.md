@@ -20,6 +20,11 @@ owner's own copies if they are placed in `fonts-local/`, which git ignores.
 tvOS app icons are **not** distributed here either; `npm run icons` downloads them to
 the git-ignored `icons-local/` for the owner's own use. They belong to their owners.
 
+## Photos
+
+- **Autumn** wallpaper (`src/photos/autumn.jpg`, cropped and darkened) — Aaron Burden, CC0 1.0.
+  https://commons.wikimedia.org/wiki/File:Aerial_view_of_a_forest_road_(Unsplash).jpg
+
 ## Code adapted
 
 - Liquid‑glass refraction math is informed by the MIT‑licensed

@@ -1,7 +1,9 @@
 import "./styles/index.css";
 import { platform } from "./platform";
 import { mountHome, type Home } from "./screens/home";
+import { load } from "./engine/store";
 import { toast } from "./ui/dom";
+import { wallpaperReady } from "./ui/wallpaper";
 
 const stage = document.getElementById("stage") as HTMLElement;
 
@@ -28,4 +30,6 @@ function start(): void {
   }
 }
 
-start();
+wallpaperReady(load("wallpaper", ""))
+  .catch((e) => console.warn("The wallpaper did not load", e))
+  .then(start);

@@ -6,7 +6,7 @@ import type { AppInfo, Channel, Key, Platform, Tuner } from "../platform/types";
 import { el, toast } from "../ui/dom";
 import { menu, type Row } from "../ui/menu";
 import { paintFace } from "../ui/tile";
-import { drawWallpaper, wallpapers } from "../ui/wallpaper";
+import { drawWallpaper, wallpaperReady, wallpapers } from "../ui/wallpaper";
 import type { Inside } from "./inside";
 
 const COVER_MS = 260; // the tile has mostly filled the screen by then
@@ -24,7 +24,7 @@ export interface HomeSettings {
   arrange(): void;
   /** Applies the saved wallpaper, glass and motion. */
   look(): void;
-  /** Draws the wallpaper, blurred, behind Settings. */
+  /** Draws the wallpaper, darker, behind Settings. */
   backdrop(into: HTMLCanvasElement): void;
 }
 
@@ -39,8 +39,8 @@ export function mountSettings(stage: HTMLElement, platform: Platform, home: Home
   const { tuner } = platform;
   const root = el("layer settings", stage);
   const behind = document.createElement("canvas");
-  behind.width = 480;
-  behind.height = 270;
+  behind.width = 960;
+  behind.height = 540;
   behind.className = "layer";
   root.append(behind);
   const heading = text("settings-title", "", root);
@@ -146,7 +146,11 @@ export function mountSettings(stage: HTMLElement, platform: Platform, home: Home
   }
 
   const chosen = () => load("wallpaper", wallpapers[0]!.name);
-  const wallpaper = (name: string) => (box: HTMLElement) => box.append(drawWallpaper(name, 640));
+  const wallpaper = (name: string) => (box: HTMLElement) =>
+    void wallpaperReady(name).then(
+      () => drawn === page().title + list.current()?.name && !box.firstChild && box.append(drawWallpaper(name, 640)),
+      (e) => console.warn("The wallpaper did not load", name, e),
+    );
 
   function walls(): Row[] {
     return wallpapers.map(({ name }) => ({
@@ -158,10 +162,15 @@ export function mountSettings(stage: HTMLElement, platform: Platform, home: Home
         save("wallpaper", name);
         changed();
         // The new glass takes the TV a moment; show the tick first.
-        setTimeout(() => {
-          home.look();
-          home.backdrop(behind);
-        }, 50);
+        const ready = wallpaperReady(name).catch((e) => console.warn("The wallpaper did not load", name, e));
+        setTimeout(
+          () =>
+            void ready.then(() => {
+              home.look();
+              home.backdrop(behind);
+            }),
+          50,
+        );
       },
     }));
   }
