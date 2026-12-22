@@ -23,7 +23,7 @@ const target = serve ? "dev" : targetArg;
 const outdir = join(root, "dist", target);
 
 /** Optional fonts the owner supplies; see fonts-local/README.md. */
-const localFonts = { "SF-Pro.ttf": "SF Pro", "NewYork.ttf": "New York" };
+const localFonts = { "SF-Pro.woff2": "SF Pro", "NewYork.woff2": "New York" };
 
 async function copyStatic() {
   await cp(join(root, "src", "index.html"), join(outdir, "index.html"));
@@ -35,7 +35,7 @@ async function copyStatic() {
     css += `@font-face { font-family: "${family}"; src: url("${file}"); font-weight: 1 1000; }\n`;
   }
   await writeFile(join(outdir, "fonts-local.css"), css);
-  console.log(css.includes("SF Pro") ? "Font: SF Pro" : "Font: Inter (no SF-Pro.ttf in fonts-local/)");
+  console.log(css.includes("SF Pro") ? "Font: SF Pro" : "Font: Inter (no SF Pro; see fonts-local/README.md)");
 }
 
 /** @type {esbuild.BuildOptions} */
