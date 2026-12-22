@@ -22,12 +22,13 @@ const browser = await puppeteer.launch({ executablePath, headless: true, default
 const errors = [];
 
 /** A fresh preview with its own storage, and helpers to drive it. */
-async function openPreview() {
+async function openPreview(before) {
   const page = await (await browser.createBrowserContext()).newPage();
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("requestfailed", (r) => errors.push("failed: " + r.url()));
 
+  if (before) await page.evaluateOnNewDocument(before);
   await page.goto(pathToFileURL(join(root, "dist", "shots", "index.html")).href);
   await page.waitForSelector(".tile.is-focused");
   await page.evaluate(() => document.fonts.ready);
@@ -54,6 +55,9 @@ async function openPreview() {
 
 async function walkHome() {
   const { page, press, expect, shot } = await openPreview();
+
+  const small = await page.$$eval("#stage > canvas", (all) => all.filter((n) => n.offsetWidth !== 1920 || n.offsetHeight !== 1080).length);
+  if (small) errors.push(`${small} backdrops do not fill the screen`);
 
   // Every tile must show real artwork, not a path or an empty face.
   const blank = await page.$$eval(".tile-glyph", (g) => g.filter((n) => {
@@ -195,8 +199,100 @@ async function walkLiveTv() {
   check("closes to Home", await on(".live"), false);
 }
 
+/** What Halo asks of a TV, answered like the real one. */
+function pretendTv() {
+  const calls = (window.calls = []);
+  const later = (f, ...args) => setTimeout(() => f(...args), 30);
+  // Tizen objects keep their values on the prototype.
+  const app = (id, name, show = true) => Object.create({ id, name, show, iconPath: "" });
+  const channel = (major) => Object.create({ major, minor: 0, channelName: "" });
+  let current = 43;
+  window.tizen = {
+    application: {
+      getCurrentApplication: () => ({ appInfo: { id: "HaloTvHome.Halo" } }),
+      getAppsInfo: (ok) => setTimeout(ok, 400, [app("org.tizen.factory", "factory"), app("org.tizen.netflix-app", "Netflix"), app("9Ur5IzDKqV.TizenYouTube", "YouTube"), app("IkWsFHtOY9.Stremio", "Stremio")]),
+      launch: (id, ok) => later(ok, calls.push("launch " + id)),
+    },
+    tvinputdevice: { registerKeyBatch: (names, ok) => later(ok) },
+    tvwindow: {
+      show: (ok, fail, rect) => later(ok, calls.push("show " + rect.join(" "))),
+      hide: (ok) => later(ok, calls.push("hide")),
+    },
+    tvchannel: {
+      getChannelList: (ok) => later(ok, Array.from({ length: 81 }, (_, i) => channel(81 - i))),
+      getCurrentChannel: () => channel(current),
+      tune(option, on, fail) {
+        if (Object.keys(option).join() !== "major,minor") return later(fail, new Error("Failed to find channel"));
+        current = option.major;
+        calls.push("tune " + current);
+        later(current === 80 ? on.onnosignal : on.onsuccess);
+      },
+    },
+  };
+}
+
+async function walkPretendTv() {
+  const { page, press, shot } = await openPreview(pretendTv);
+  const check = (what, got, want) => String(got) !== String(want) && errors.push(`TV: ${what}: expected ${want}, got ${got}`);
+  const last = () => page.evaluate("calls[calls.length - 1]");
+  const banner = () => page.$eval(".banner:not(.is-info)", (n) => [n.querySelector(".banner-channel").textContent, n.querySelector(".banner-title").textContent]);
+  check("before the TV lists its apps", await page.$$eval(".tile", (n) => n.length), 1);
+  await wait(500);
+  check("apps", await page.$$eval(".tile-label", (n) => n.map((l) => l.textContent)), "Live TV,YouTube,Netflix,Stremio");
+
+  await press("Enter");
+  await page.waitForSelector(".live.is-on .banner.is-on");
+  await wait(700);
+  check("starts on the TV's channel", await last(), "tune 43");
+  // Nothing may cover the picture, which is behind the page.
+  const covers = await page.evaluate(() => {
+    const solid = [];
+    for (const n of document.querySelectorAll("html, body, #stage *")) {
+      const s = getComputedStyle(n);
+      const r = n.getBoundingClientRect();
+      const paints = s.backgroundColor !== "rgba(0, 0, 0, 0)" || s.backgroundImage !== "none" || n.tagName === "CANVAS";
+      if (paints && s.visibility === "visible" && s.display !== "none" && r.width >= 1900 && r.height >= 1000) solid.push(n.className || n.tagName);
+    }
+    return solid;
+  });
+  check("layers over the picture", covers, "");
+
+  await press("PageUp");
+  await wait(400);
+  check("CH up", await last(), "tune 44");
+  check("unnamed channel", await banner(), "Live TV,Channel 44");
+
+  await press("ArrowLeft", "ArrowRight", "ArrowRight", "ArrowRight");
+  await shot("15-tv-rename");
+  await press("Enter", "Backspace", "PageDown", "PageUp");
+  await wait(400);
+  check("named by hand", await banner(), "Channel 44,CTN");
+  await shot("16-tv-named");
+
+  await press("ArrowUp");
+  await wait(100);
+  check("picture in the guide", await last(), "show 1360px 60px 480px 270px");
+  await shot("17-tv-guide");
+  await press("Backspace");
+  await wait(100);
+  check("picture is full again", await last(), "show 0px 0px 1920px 1080px");
+  await press("8", "0", "Enter");
+  await page.waitForSelector(".live.is-lost", { timeout: 4000 });
+  await press("Backspace");
+  if (await page.$eval(".live", (n) => n.classList.contains("is-on"))) await press("Backspace");
+  await wait(900);
+  check("picture closes", await last(), "hide");
+  await press("ArrowRight", "Enter");
+  await wait(700);
+  check("opens an app", await last(), "launch 9Ur5IzDKqV.TizenYouTube");
+
+  await page.reload();
+  await page.waitForSelector(".tile.is-focused");
+  check("apps at once the next time", await page.$$eval(".tile-label", (n) => n.map((l) => l.textContent)), "Live TV,YouTube,Netflix,Stremio");
+}
+
 try {
-  await Promise.all([walkHome(), walkLiveTv()]);
+  await Promise.all([walkHome(), walkLiveTv(), walkPretendTv()]);
 } finally {
   await browser.close();
 }
