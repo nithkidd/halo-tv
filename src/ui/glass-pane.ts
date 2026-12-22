@@ -3,8 +3,8 @@ import { el } from "./dom";
 
 export interface GlassPane {
   node: HTMLElement;
-  /** 0 shows the glass as baked at the first position, 1 at the second. */
-  blend(progress: number): void;
+  /** Fades to the glass baked for the second position, or back. */
+  moved(on: boolean): void;
 }
 
 /** Glass baked where it rests and, if it moves, where it ends up; then cross-faded. */
@@ -24,8 +24,8 @@ export function glassPane(
   node.append(resting);
   return {
     node,
-    blend(progress) {
-      resting.style.opacity = String(1 - progress);
+    moved(on) {
+      resting.style.opacity = on ? "0" : "1";
     },
   };
 }

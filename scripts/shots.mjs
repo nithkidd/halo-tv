@@ -99,7 +99,7 @@ async function walkHome() {
     requestAnimationFrame(function look() {
       if (getComputedStyle(view).display !== "none") {
         window.seen.push({
-          opacity: Number(view.style.opacity),
+          opacity: Number(getComputedStyle(view).opacity),
           face: off(".launch", ".tile.is-focused .tile-face"),
           icon: off(".launch .tile-glyph svg", ".tile.is-focused .tile-glyph svg"),
         });
@@ -107,10 +107,11 @@ async function walkHome() {
       if (performance.now() < until) requestAnimationFrame(look);
     });
   });
-  const aligned = async (what) => {
+  const aligned = async (what, last = false) => {
     const frames = await page.evaluate("window.seen");
-    const nearest = frames.reduce((a, b) => (b.face < a.face ? b : a));
-    const numbers = `${frames.length} frames, nearest is off by ${nearest.face.toFixed(1)} px, icon ${nearest.icon.toFixed(1)} px, opacity ${nearest.opacity.toFixed(2)}`;
+    // Closing must end on the tile, so there it is the very last frame that counts.
+    const nearest = last ? frames[frames.length - 1] : frames.reduce((a, b) => (b.face < a.face ? b : a));
+    const numbers = `${frames.length} frames, ${last ? "last" : "nearest"} is off by ${nearest.face.toFixed(1)} px, icon ${nearest.icon.toFixed(1)} px, opacity ${nearest.opacity.toFixed(2)}`;
     console.log(`${what}: ${numbers}`);
     return nearest;
   };
@@ -124,7 +125,7 @@ async function walkHome() {
   await watch();
   await press("Backspace");
   await wait(1200);
-  const landing = await aligned("Closing");
+  const landing = await aligned("Closing", true);
   if (landing.face > 2 || landing.icon > 2 || landing.opacity > 0.1) errors.push("closing app does not land on its tile");
 
   // At the very start of the spring, i.e. exactly on the tile, opaque for the picture.
@@ -248,7 +249,7 @@ async function walkPretendTv() {
       const s = getComputedStyle(n);
       const r = n.getBoundingClientRect();
       const paints = s.backgroundColor !== "rgba(0, 0, 0, 0)" || s.backgroundImage !== "none" || n.tagName === "CANVAS";
-      if (paints && s.visibility === "visible" && s.display !== "none" && r.width >= 1900 && r.height >= 1000) solid.push(n.className || n.tagName);
+      if (paints && s.visibility === "visible" && s.display !== "none" && r.width >= 1900 && r.height >= 1000 && r.right > 0 && r.left < 1920) solid.push(n.className || n.tagName);
     }
     return solid;
   });

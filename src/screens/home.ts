@@ -1,7 +1,5 @@
 import { blurred, makeBackdrop, newCanvas, release, type Rect } from "../engine/glass";
 import { applyOrder, COLUMNS, moveIndex, moveItem } from "../engine/grid";
-import { animate } from "../engine/motion";
-import { Spring } from "../engine/spring";
 import { load, save } from "../engine/store";
 import type { AppInfo, Key, Platform } from "../platform/types";
 import { el, toast } from "../ui/dom";
@@ -20,7 +18,6 @@ const GRID_SCROLL = DOCK.y - 60; // takes the dock to the top of the screen
 const CLOCK: Rect = { x: 1668, y: 48, width: 172, height: 64 };
 
 const BLOOM_MS = 300;
-const LIVE_MS = 220; // lets the tile mostly fill the screen before Live TV fades in
 
 export interface Home {
   /** Replaces the apps, leaving those that stay as they are. */
@@ -63,38 +60,35 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
 
   let focused = 0;
   let editing = false;
-  let launchTimer = 0;
   let bloomTimer = 0;
 
-  const scroll = new Spring(0, 0.36, 1);
-  const runScroll = animate([scroll], () => {
-    const p = Math.min(1, Math.max(0, scroll.value / GRID_SCROLL));
-    // Whole pixels: at a fraction the TV repaints every tile to keep it sharp.
-    scroller.style.transform = `translate3d(0, ${-Math.round(scroll.value)}px, 0)`;
-    soft.style.opacity = String(p);
-    shelf.style.opacity = String(1 - p);
-    dock.blend(p);
-    clock.node.style.opacity = String(1 - Math.min(1, p * 2)); // gone before the dock gets there
-  });
+  let scrolled = 0;
 
-  function layout(instantly = false): void {
+  function scrollTo(y: number): void {
+    if (y === scrolled) return;
+    scrolled = y;
+    scroller.style.transform = `translate3d(0, ${-y}px, 0)`;
+    dock.moved(y > 0);
+    stage.classList.toggle("is-scrolled", y > 0);
+  }
+
+  function layout(): void {
     tiles.forEach((t, i) => {
       const { x, y } = position(i);
       t.node.classList.toggle("in-dock", i < COLUMNS);
-      t.place(x, y, instantly);
+      t.place(x, y);
     });
   }
 
-  function focus(index: number, direction?: Key): void {
+  function focus(index: number): void {
     tiles[focused]?.focus(false);
     focused = index;
     const tile = tiles[index];
     if (!tile) return;
-    tile.focus(true, direction);
+    tile.focus(true);
     shelf.textContent = tile.app.name;
     bloom(tile.app);
-    scroll.target = scrollFor(index, tiles.length);
-    runScroll();
+    scrollTo(scrollFor(index, tiles.length));
   }
 
   /**
@@ -121,14 +115,14 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   function launch(): void {
     const tile = tiles[focused];
     if (!tile) return;
-    launcher.open(tile.app, { x: tile.x.target, y: tile.y.target - scroll.target });
+    launcher.open(tile.app, { x: tile.x, y: tile.y - scrolled });
     const failed = (e: unknown) => {
       console.error("Launch failed", tile.app.id, e);
       launcher.close();
       toast(stage, `${tile.app.name} couldn’t be opened`);
     };
     if (liveTv && tile.app.id === platform.tuner?.appId) {
-      launchTimer = window.setTimeout(() => void liveTv.open().catch(failed), LIVE_MS);
+      liveTv.open().catch(failed);
     } else {
       platform.launch(tile.app.id).catch(failed); // at once: other apps take long enough to start
     }
@@ -137,10 +131,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   function onKey(key: Key): void {
     if (liveTv?.isOpen()) return liveTv.onKey(key);
     if (launcher.isOpen()) {
-      if (key === "back") {
-        clearTimeout(launchTimer);
-        launcher.close();
-      }
+      if (key === "back") launcher.close();
       return;
     }
     if (editing && (key === "ok" || key === "back")) return setEditing(false);
@@ -155,10 +146,10 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
       focused = next; // the held tile kept its focus, only its place changed
       layout();
     }
-    focus(next, key);
+    focus(next);
   }
 
-  layout(true);
+  layout();
   focus(0);
   platform.onKey(onKey);
   platform.onResume(() => {
@@ -174,7 +165,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
       tiles = applyOrder(next, order).map((app) => old.find((t) => t.app.id === app.id) || createTile(app));
       old.forEach((t) => tiles.indexOf(t) < 0 && t.node.remove());
       tiles.forEach((t) => old.indexOf(t) < 0 && scroller.append(t.node));
-      layout(true);
+      layout();
       focused = held ? Math.max(0, tiles.indexOf(held)) : 0;
       focus(focused);
     },

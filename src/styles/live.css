@@ -7,12 +7,13 @@
   background: #000;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.35s, visibility 0s 0.35s;
+  transition: opacity 0.2s, visibility 0s 0.2s;
 }
-.live.is-on { opacity: 1; visibility: visible; transition: opacity 0.35s; }
+.live.is-on { opacity: 1; visibility: visible; transition: opacity 0.2s; }
 /* The TV's picture is behind the page: nothing may be left in between. */
 .is-live, .is-live body, .is-live .live { background: transparent; }
-.is-live #stage > :not(.live):not(.toast) { visibility: hidden; }
+/* Moved aside rather than hidden: the TV would forget it and paint it all again. */
+.is-live #stage > :not(.live):not(.toast) { left: -1920px !important; }
 
 .live-screen {
   z-index: 1;

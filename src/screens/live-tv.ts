@@ -12,7 +12,9 @@ const TUNE_MS = 200; // holding CH skips past channels without tuning to each
 const DIGITS_MS = 1600;
 const RECENT = 8;
 const NEXT_MS = 6 * 3_600_000; // how far ahead to look for what comes next
-const FADE_MS = 350; // as in live.css
+const COVER_MS = 260; // the tile has mostly filled the screen by then
+const FADE_MS = 200; // as in live.css
+const STOP_MS = 400; // the picture stays until Home is back, instead of a black screen
 
 export interface LiveTv {
   isOpen(): boolean;
@@ -33,12 +35,15 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
 
   let open = false;
   let views: { banner: Overlay; info: Overlay; strip: Overlay; list: Overlay };
+  let ready = false;
   let live: Live;
   let overlay: Overlay | undefined;
   let hideTimer = 0;
   let tuneTimer = 0;
   let digitTimer = 0;
+  let coverTimer = 0;
   let revealTimer = 0;
+  let stopTimer = 0;
   let tuning = 0;
 
   async function prepare(): Promise<void> {
@@ -72,6 +77,7 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
     };
     views = { banner: banner(live, false), info: banner(live, true), strip: strip(live), list: list(live) };
     Object.values(views).forEach((v) => root.append(v.node));
+    ready = true;
   }
 
   function show(next?: Overlay): void {
@@ -90,7 +96,7 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
     if (overlay?.timeout) hideTimer = window.setTimeout(() => show(), overlay.timeout);
   }
 
-  function tune(channel: Channel): void {
+  function tune(channel: Channel, delay = TUNE_MS): void {
     live.current = channel;
     root.classList.remove("is-lost");
     show(views.banner);
@@ -104,7 +110,7 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
         console.warn("Tuning failed", channel.name, e);
         root.classList.add("is-lost");
       });
-    }, TUNE_MS);
+    }, delay);
   }
 
   function typeDigit(digit: string): void {
@@ -133,13 +139,15 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
     clearTimeout(tuneTimer);
     clearDigits();
     show();
-    tuner.stop();
+    clearTimeout(coverTimer);
     root.classList.remove("is-on");
     seeThrough(false);
     onClose();
+    stopTimer = window.setTimeout(() => tuner.stop(), STOP_MS);
   }
 
   function onKey(key: Key): void {
+    if (!ready) return key === "back" ? close() : undefined; // still asking for the channels
     if (/^\d$/.test(key)) return typeDigit(key);
     if (digits.classList.contains("is-on")) {
       if (key === "ok") return goToTyped();
@@ -171,11 +179,22 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
   return {
     isOpen: () => open,
     async open() {
-      if (!live) await prepare();
       open = true;
-      root.classList.add("is-on");
-      revealTimer = window.setTimeout(() => seeThrough(true), FADE_MS);
-      tune(live.current);
+      clearTimeout(stopTimer);
+      try {
+        if (!ready) await prepare();
+      } catch (e) {
+        open = false;
+        throw e;
+      }
+      if (!open) return; // Back was pressed meanwhile
+      tune(live.current, 0); // the picture needs most of a second, so before anything else
+      clearTimeout(coverTimer);
+      clearTimeout(revealTimer);
+      coverTimer = window.setTimeout(() => {
+        root.classList.add("is-on");
+        revealTimer = window.setTimeout(() => seeThrough(true), FADE_MS);
+      }, COVER_MS);
     },
     onKey,
   };

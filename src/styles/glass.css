@@ -2,10 +2,12 @@
 .glass {
   position: absolute;
   will-change: opacity;
+  transition: opacity var(--slide);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22);
 }
 .glass canvas {
   will-change: opacity;
+  transition: opacity var(--slide);
   position: absolute;
   top: 0;
   left: 0;

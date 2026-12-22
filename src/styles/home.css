@@ -1,6 +1,9 @@
 /* The TV is slow to paint but quick to move and fade what it has painted. Whatever
    animates is therefore its own layer (will-change) and never needs repainting. */
-.wallpaper-soft { width: 1920px; height: 1080px; opacity: 0; will-change: opacity; }
+:root { --slide: 0.34s cubic-bezier(0.22, 0.9, 0.3, 1); }
+.wallpaper-soft { width: 1920px; height: 1080px; opacity: 0; will-change: opacity; transition: opacity var(--slide); }
+.is-scrolled .wallpaper-soft { opacity: 1; }
+.is-scrolled .shelf, .is-scrolled .clock-pane { opacity: 0; }
 
 .bloom {
   width: 1440px;
@@ -19,6 +22,7 @@
   white-space: nowrap;
   text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35);
   will-change: opacity;
+  transition: opacity var(--slide);
 }
 
 .clock {
@@ -29,7 +33,7 @@
   text-align: center;
 }
 
-.scroll { will-change: transform; }
+.scroll { will-change: transform; transition: transform var(--slide); }
 
 /* --- App tile ----------------------------------------------------------- */
 .tile {
@@ -39,6 +43,7 @@
   width: 260px;
   height: 156px;
   will-change: transform;
+  transition: transform 0.24s cubic-bezier(0.25, 1.25, 0.45, 1);
 }
 .tile-shadow {
   position: absolute;
@@ -50,7 +55,9 @@
   box-shadow: 0 26px 44px rgba(0, 0, 0, 0.55);
   opacity: 0;
   will-change: opacity;
+  transition: opacity 0.2s;
 }
+.tile.is-focused .tile-shadow, .tile.is-focused .tile-sheen { opacity: 1; }
 .tile-face {
   position: absolute;
   width: 100%;
@@ -91,6 +98,7 @@
   background: radial-gradient(208px 125px at 50% 0, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
   opacity: 0;
   will-change: opacity;
+  transition: opacity 0.2s;
 }
 .tile-edge {
   position: absolute;
@@ -131,8 +139,14 @@
   height: 1080px;
   transform-origin: 0 0;
   display: none;
-  will-change: transform;
+  opacity: 0;
+  will-change: transform, opacity;
+  /* Closing: melts into the tile once it has landed. */
+  transition: transform 0.34s cubic-bezier(0.3, 0.8, 0.25, 1), opacity 0.06s linear 0.3s;
 }
+.launch.is-open { opacity: 1; transition: transform 0.34s cubic-bezier(0.3, 0.8, 0.25, 1), opacity 0.05s linear; }
+.launch-back { opacity: 0; transition: opacity 0.05s; }
+.launch.is-open .launch-back { opacity: 1; transition: opacity 0.1s linear 0.24s; }
 .launch-face, .launch-back { position: absolute; width: 100%; height: 100%; will-change: opacity; }
 /* Round like the tile when the whole view is as small as one; ui/launch.ts scales it. */
 .launch-face { overflow: hidden; border-radius: 192px / 180px; }
