@@ -20,7 +20,7 @@ const GRID_SCROLL = DOCK.y - 60; // takes the dock to the top of the screen
 const CLOCK: Rect = { x: 1668, y: 48, width: 172, height: 64 };
 
 const BLOOM_MS = 300;
-const LAUNCH_MS = 220; // let the tile mostly fill the screen before switching apps
+const LIVE_MS = 220; // lets the tile mostly fill the screen before Live TV fades in
 
 export interface Home {
   /** Replaces the apps, leaving those that stay as they are. */
@@ -122,14 +122,16 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     const tile = tiles[focused];
     if (!tile) return;
     launcher.open(tile.app, { x: tile.x.target, y: tile.y.target - scroll.target });
-    launchTimer = window.setTimeout(() => {
-      const opened = liveTv && tile.app.id === platform.tuner?.appId ? liveTv.open() : platform.launch(tile.app.id);
-      opened.catch((e) => {
-        console.error("Launch failed", tile.app.id, e);
-        launcher.close();
-        toast(stage, `${tile.app.name} couldn’t be opened`);
-      });
-    }, LAUNCH_MS);
+    const failed = (e: unknown) => {
+      console.error("Launch failed", tile.app.id, e);
+      launcher.close();
+      toast(stage, `${tile.app.name} couldn’t be opened`);
+    };
+    if (liveTv && tile.app.id === platform.tuner?.appId) {
+      launchTimer = window.setTimeout(() => void liveTv.open().catch(failed), LIVE_MS);
+    } else {
+      platform.launch(tile.app.id).catch(failed); // at once: other apps take long enough to start
+    }
   }
 
   function onKey(key: Key): void {

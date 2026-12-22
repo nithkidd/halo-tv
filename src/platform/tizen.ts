@@ -25,28 +25,33 @@ export interface TizenApi extends TunerApi {
 
 // Samsung's TV viewer, which it may not list among the apps.
 const LIVE_TV = "org.tizen.tv-viewer";
+const IDLE_MS = 30_000;
 const liveTv: AppInfo = { id: LIVE_TV, name: "Live TV", colors: colorsFor(LIVE_TV), ...tvosArt(LIVE_TV, "Live TV") };
 
 export function tizenPlatform(tizen: TizenApi): Platform {
   return {
     name: "tizen",
     apps(show) {
-      // The TV takes about seven seconds to list its apps, so start with the last list.
+      // The TV works for about seven seconds to list its apps. So start with the last list,
+      // and only ask again once nobody has touched the remote for a while.
       const saved = load("apps", []);
       const present = (list: TizenApp[]) => show([liveTv].concat(list.map(toAppInfo)));
       present(saved);
       const self = tizen.application.getCurrentApplication().appInfo.id;
-      tizen.application.getAppsInfo(
-        (list) => {
-          // Copied by hand: Tizen's own objects keep their values on the prototype.
-          const plain = list.map(({ id, name, iconPath, show }) => ({ id, name, iconPath, show }));
-          const apps = homeApps(plain, self);
-          if (JSON.stringify(apps) === JSON.stringify(saved)) return;
-          save("apps", apps);
-          present(apps);
-        },
-        (e) => console.error("The TV did not list its apps", e),
-      );
+      const ask = () =>
+        tizen.application.getAppsInfo(
+          (list) => {
+            // Copied by hand: Tizen's own objects keep their values on the prototype.
+            const plain = list.map(({ id, name, iconPath, show }) => ({ id, name, iconPath, show }));
+            const apps = homeApps(plain, self);
+            if (JSON.stringify(apps) === JSON.stringify(saved)) return;
+            save("apps", apps);
+            present(apps);
+          },
+          (e) => console.error("The TV did not list its apps", e),
+        );
+      if (saved.length) whenIdle(ask);
+      else ask();
     },
     launch: (id) => new Promise((resolve, reject) => tizen.application.launch(id, resolve, reject)),
     onKey(handler) {
@@ -62,6 +67,23 @@ export function tizenPlatform(tizen: TizenApi): Platform {
       });
     },
   };
+}
+
+/** Runs `job` once, after Halo has been on screen without a key press for IDLE_MS. */
+function whenIdle(job: () => void): void {
+  let timer = 0;
+  const restart = () => {
+    clearTimeout(timer);
+    if (!document.hidden) timer = window.setTimeout(run, IDLE_MS);
+  };
+  const run = () => {
+    removeEventListener("keydown", restart);
+    document.removeEventListener("visibilitychange", restart);
+    job();
+  };
+  addEventListener("keydown", restart);
+  document.addEventListener("visibilitychange", restart);
+  restart();
 }
 
 function toAppInfo(a: TizenApp): AppInfo {
