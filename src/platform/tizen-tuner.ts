@@ -33,7 +33,7 @@ export function tizenTuner(tv: TunerApi, appId: string): Tuner {
     channels: () =>
       new Promise((resolve, reject) => {
         const done = (list: TizenChannel[]) =>
-          resolve(list.map((c) => named(idOf(c), c.major, c.channelName)).sort((a, b) => a.number - b.number));
+          resolve(list.map((c) => named(idOf(c), c.channelName)).sort((a, b) => a.number - b.number));
         tv.tvchannel.getChannelList(done, reject, "ALL", 0, MOST);
       }),
     // The cable's channels are analogue, which carry no programme information.
