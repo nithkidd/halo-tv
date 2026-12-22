@@ -205,7 +205,8 @@ function pretendTv() {
   // Tizen objects keep their values on the prototype.
   const app = (id, name, show = true) => Object.create({ id, name, show, iconPath: "" });
   const channel = (major) => Object.create({ major, minor: 0, channelName: "" });
-  let source = { type: "TV", number: 1 };
+  const sources = { connected: [{ type: "TV", number: 1 }, { type: "HDMI", number: 2 }], disconnected: [{ type: "HDMI", number: 1 }] };
+  let source = sources.connected[0];
   let current = 43;
   window.tizen = {
     application: {
@@ -216,13 +217,16 @@ function pretendTv() {
     },
     ApplicationControl: function (operation, uri, mime, category, data) { this.data = data; },
     ApplicationControlData: function (key, value) { this.key = key; this.value = value; },
-    systeminfo: { getPropertyValue: (name, ok) => later(ok, { connected: [{ type: "TV", number: 1 }, { type: "HDMI", number: 2 }], disconnected: [{ type: "HDMI", number: 1 }] }) },
+    systeminfo: { getPropertyValue: (name, ok) => later(ok, sources) },
     tvinputdevice: { registerKeyBatch: (names, ok) => later(ok) },
     tvwindow: {
       show: (ok, fail, rect) => later(ok, calls.push("show " + rect.join(" "))),
       hide: (ok) => later(ok, calls.push("hide")),
       getSource: () => source,
-      setSource: (next, ok) => later(ok, calls.push("source " + next.type + next.number), (source = next)),
+      setSource(next, ok) {
+        if (sources.connected.concat(sources.disconnected).indexOf(next) < 0) throw new TypeError("Cannot convert to SystemInfoVideoSourceInfo");
+        later(ok, calls.push("source " + next.type + next.number), (source = next));
+      },
     },
     tvchannel: {
       getChannelList: (ok) => later(ok, Array.from({ length: 81 }, (_, i) => channel(81 - i))),
