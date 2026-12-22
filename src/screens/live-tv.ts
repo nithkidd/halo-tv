@@ -7,6 +7,7 @@ import { strip } from "../live/strip";
 import type { Live, Overlay } from "../live/types";
 import type { Channel, Key, Tuner } from "../platform/types";
 import { el, toast } from "../ui/dom";
+import type { Inside } from "./inside";
 
 const TUNE_MS = 200; // holding CH skips past channels without tuning to each
 const DIGITS_MS = 1600;
@@ -16,17 +17,10 @@ const COVER_MS = 260; // the tile has mostly filled the screen by then
 const FADE_MS = 200; // as in live.css
 const STOP_MS = 400; // the picture stays until Home is back, instead of a black screen
 
-export interface LiveTv {
-  isOpen(): boolean;
-  /** Also brings the picture back after another app was in front. */
-  open(): Promise<void>;
-  onKey(key: Key): void;
-}
-
 /** Resolves once what was just changed is on its way to the screen. */
 const painted = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => void): LiveTv {
+export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => void): Inside {
   const root = el("layer live", stage);
   const screen = el("layer live-screen", root);
   screen.append(tuner.picture);
@@ -180,6 +174,7 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
   }
 
   return {
+    appId: tuner.appId,
     isOpen: () => open,
     async open() {
       open = true;

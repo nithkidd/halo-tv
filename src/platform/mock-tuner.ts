@@ -2,7 +2,7 @@ import { newCanvas } from "../engine/glass";
 import { el } from "../ui/dom";
 import { drawWallpaper } from "../ui/wallpaper";
 import { known } from "./names";
-import type { Channel, Programme, Tuner } from "./types";
+import type { Channel, Inputs, Programme, Tuner } from "./types";
 
 const HALF_HOUR = 30 * 60_000;
 const NO_SIGNAL = "nosignal";
@@ -53,5 +53,19 @@ export function mockTuner(appId: string): Tuner {
     stop() {},
     names: known,
     rename: (channel, { name, logo, color }) => void Object.assign(channel, { name, logo, color }),
+  };
+}
+
+/** Two devices plugged in, so that there is something to choose. */
+export function mockInputs(appId: string): Inputs {
+  const picture = el("mock-picture");
+  return {
+    appId,
+    picture,
+    list: () => Promise.resolve([1, 2, 3].map((number) => ({ number, connected: number < 3 }))),
+    async show(number) {
+      picture.style.background = `linear-gradient(135deg, hsl(${number * 110}, 45%, 40%), #10131c)`;
+    },
+    stop() {},
   };
 }

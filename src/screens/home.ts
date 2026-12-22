@@ -7,6 +7,8 @@ import { glassPane } from "../ui/glass-pane";
 import { launchView } from "../ui/launch";
 import { createTile, type Tile } from "../ui/tile";
 import { drawWallpaper } from "../ui/wallpaper";
+import { mountInputs } from "./inputs";
+import type { Inside } from "./inside";
 import { mountLiveTv } from "./live-tv";
 
 const COLUMN = 300; // 260 px tile + 40 px gap
@@ -56,7 +58,10 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   tiles.forEach((t) => scroller.append(t.node));
   stage.append(clock.node);
   const launcher = launchView(stage);
-  const liveTv = platform.tuner && mountLiveTv(stage, platform.tuner, () => launcher.close());
+  const inside: Inside[] = [];
+  if (platform.tuner) inside.push(mountLiveTv(stage, platform.tuner, () => launcher.close()));
+  if (platform.inputs) inside.push(mountInputs(stage, platform.inputs, () => launcher.close()));
+  const opened = () => inside.find((s) => s.isOpen());
 
   let focused = 0;
   let editing = false;
@@ -122,15 +127,14 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
       launcher.close();
       toast(stage, `${tile.app.name} couldn’t be opened`);
     };
-    if (liveTv && tile.app.id === platform.tuner?.appId) {
-      liveTv.open().catch(failed);
-    } else {
-      platform.launch(tile.app.id).catch(failed); // at once: other apps take long enough to start
-    }
+    const own = inside.find((s) => s.appId === tile.app.id);
+    // At once: other apps take long enough to start.
+    (own ? own.open() : platform.launch(tile.app.id)).catch(failed);
   }
 
   function onKey(key: Key): void {
-    if (liveTv?.isOpen()) return liveTv.onKey(key);
+    const screen = opened();
+    if (screen) return screen.onKey(key);
     if (launcher.isOpen()) {
       if (key === "back") launcher.close();
       return;
@@ -154,7 +158,8 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   focus(0);
   platform.onKey(onKey);
   platform.onResume(() => {
-    if (liveTv?.isOpen()) void liveTv.open();
+    const screen = opened();
+    if (screen) void screen.open();
     else launcher.close();
   });
 

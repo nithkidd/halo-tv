@@ -1,5 +1,6 @@
 import { el } from "../ui/dom";
 import { known, named, rename } from "./names";
+import { FULL, useAerial, type SourceApi } from "./tizen-inputs";
 import type { Tuner } from "./types";
 
 interface TizenChannel {
@@ -9,11 +10,7 @@ interface TizenChannel {
 }
 type Fail = (e: Error) => void;
 
-export interface TunerApi {
-  tvwindow: {
-    show(ok: () => void, fail: Fail, rect: string[], type: "MAIN", z: "BEHIND"): void;
-    hide(ok: () => void, fail: Fail, type: "MAIN"): void;
-  };
+export interface TunerApi extends SourceApi {
   tvchannel: {
     getChannelList(ok: (list: TizenChannel[]) => void, fail: Fail, mode: "ALL", start: number, count: number): void;
     getCurrentChannel(type: "MAIN"): TizenChannel;
@@ -21,7 +18,6 @@ export interface TunerApi {
   };
 }
 
-const FULL = ["0px", "0px", "1920px", "1080px"];
 const MOST = 1000; // channels
 
 const idOf = (c: TizenChannel) => `${c.major}-${c.minor}`;
@@ -51,6 +47,7 @@ export function tizenTuner(tv: TunerApi, appId: string): Tuner {
     },
     async tune(id) {
       await showPicture();
+      await useAerial(tv);
       const [major, minor] = id.split("-").map(Number) as [number, number];
       // Only the numbers: given the whole channel object, this TV finds nothing.
       await new Promise<void>((resolve, reject) =>

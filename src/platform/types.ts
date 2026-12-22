@@ -11,6 +11,24 @@ export interface Platform {
   onResume(handler: () => void): void;
   /** Present when Halo can show live TV itself; otherwise the Live TV app is launched. */
   tuner?: Tuner;
+  /** Present when Halo can show the HDMI sockets itself. */
+  inputs?: Inputs;
+}
+
+export interface Inputs {
+  /** The app whose tile opens them. */
+  readonly appId: string;
+  /** Shows the picture. */
+  readonly picture: HTMLElement;
+  list(): Promise<Input[]>;
+  show(number: number): Promise<void>;
+  stop(): void;
+}
+
+export interface Input {
+  /** As printed next to the socket. */
+  number: number;
+  connected: boolean;
 }
 
 /** The antenna. */

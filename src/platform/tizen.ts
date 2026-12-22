@@ -2,6 +2,7 @@ import { load, save } from "../engine/store";
 import { homeApps } from "./apps";
 import { tvosArt } from "./icons";
 import { listenForKeys } from "./keys";
+import { tizenInputs } from "./tizen-inputs";
 import { tizenTuner, type TunerApi } from "./tizen-tuner";
 import type { AppInfo, Platform } from "./types";
 
@@ -29,8 +30,10 @@ export interface TizenApi extends TunerApi {
 // Samsung's TV viewer, which it may not list among the apps.
 const LIVE_TV = "org.tizen.tv-viewer";
 const WATCHER = "HaloWatch1.Service"; // in watcher/, a separate app that need not be there
+const INPUTS = "halo.inputs"; // our own screen
 const IDLE_MS = 30_000;
 const liveTv: AppInfo = { id: LIVE_TV, name: "Live TV", colors: colorsFor(LIVE_TV), ...tvosArt(LIVE_TV, "Live TV") };
+const inputs: AppInfo = { id: INPUTS, name: "Inputs", colors: colorsFor(INPUTS), ...tvosArt(INPUTS, "Inputs") };
 
 export function tizenPlatform(tizen: TizenApi): Platform {
   /** Keeps the watcher informed; this also starts it, which the TV does not do by itself. */
@@ -54,7 +57,7 @@ export function tizenPlatform(tizen: TizenApi): Platform {
       // and only ask again once nobody has touched the remote for a while.
       const saved = load("apps", []);
       const present = (list: TizenApp[]) => {
-        show([liveTv].concat(list.map(toAppInfo)));
+        show([liveTv].concat(list.map(toAppInfo), inputs));
         ids = list.map((a) => a.id);
         tellApps();
       };
@@ -86,6 +89,7 @@ export function tizenPlatform(tizen: TizenApi): Platform {
       listenForKeys(handler);
     },
     tuner: tizenTuner(tizen, LIVE_TV),
+    inputs: tizenInputs(tizen, INPUTS),
     onResume(handler) {
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) handler();

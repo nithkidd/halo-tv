@@ -205,6 +205,7 @@ function pretendTv() {
   // Tizen objects keep their values on the prototype.
   const app = (id, name, show = true) => Object.create({ id, name, show, iconPath: "" });
   const channel = (major) => Object.create({ major, minor: 0, channelName: "" });
+  let source = { type: "TV", number: 1 };
   let current = 43;
   window.tizen = {
     application: {
@@ -215,10 +216,13 @@ function pretendTv() {
     },
     ApplicationControl: function (operation, uri, mime, category, data) { this.data = data; },
     ApplicationControlData: function (key, value) { this.key = key; this.value = value; },
+    systeminfo: { getPropertyValue: (name, ok) => later(ok, { connected: [{ type: "TV", number: 1 }, { type: "HDMI", number: 2 }], disconnected: [{ type: "HDMI", number: 1 }] }) },
     tvinputdevice: { registerKeyBatch: (names, ok) => later(ok) },
     tvwindow: {
       show: (ok, fail, rect) => later(ok, calls.push("show " + rect.join(" "))),
       hide: (ok) => later(ok, calls.push("hide")),
+      getSource: () => source,
+      setSource: (next, ok) => later(ok, calls.push("source " + next.type + next.number), (source = next)),
     },
     tvchannel: {
       getChannelList: (ok) => later(ok, Array.from({ length: 81 }, (_, i) => channel(81 - i))),
@@ -237,17 +241,23 @@ async function walkPretendTv() {
   const { page, press, shot } = await openPreview(pretendTv);
   const check = (what, got, want) => String(got) !== String(want) && errors.push(`TV: ${what}: expected ${want}, got ${got}`);
   const last = () => page.evaluate("calls[calls.length - 1]");
+  /** In the order seen on screen. */
+  const labels = () =>
+    page.$$eval(".tile", (n) => {
+      const at = n.map((t) => ({ name: t.querySelector(".tile-label").textContent, x: parseFloat(t.style.transform.split("(")[1]), y: parseFloat(t.style.transform.split(",")[1]) }));
+      return at.sort((a, b) => a.y - b.y || a.x - b.x).map((t) => t.name);
+    });
   const banner = () => page.$eval(".banner:not(.is-info)", (n) => [n.querySelector(".banner-channel").textContent, n.querySelector(".banner-title").textContent]);
-  check("before the TV lists its apps", await page.$$eval(".tile", (n) => n.length), 1);
-  await page.waitForFunction(() => document.querySelectorAll(".tile").length > 1);
-  check("apps", await page.$$eval(".tile-label", (n) => n.map((l) => l.textContent)), "Live TV,YouTube,Netflix,Stremio");
+  check("before the TV lists its apps", await page.$$eval(".tile", (n) => n.length), 2);
+  await page.waitForFunction(() => document.querySelectorAll(".tile").length > 2);
+  check("apps", await labels(), "Live TV,YouTube,Netflix,Stremio,Inputs");
 
   await press("Enter");
   await page.waitForSelector(".live.is-on .banner.is-on");
   await wait(700);
   check("starts on the TV's channel", await last(), "tune 43");
   // Nothing may cover the picture, which is behind the page.
-  const covers = await page.evaluate(() => {
+  const covers = () => page.evaluate(() => {
     const solid = [];
     for (const n of document.querySelectorAll("html, body, #stage *")) {
       const s = getComputedStyle(n);
@@ -257,7 +267,7 @@ async function walkPretendTv() {
     }
     return solid;
   });
-  check("layers over the picture", covers, "");
+  check("layers over the picture", await covers(), "");
 
   await press("PageUp");
   await wait(400);
@@ -282,6 +292,24 @@ async function walkPretendTv() {
   if (await page.$eval(".live", (n) => n.classList.contains("is-on"))) await press("Backspace");
   await wait(900);
   check("picture closes", await last(), "hide");
+  // One device is plugged in: straight to it, with nothing in front of its picture.
+  await press("ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "Enter");
+  await wait(700);
+  check("shows HDMI", await last(), "source HDMI2");
+  check("layers over HDMI", await covers(), "");
+  await press("Enter");
+  await wait(300);
+  await shot("18-tv-inputs");
+  await press("Backspace");
+  await wait(900);
+  check("HDMI closes", await last(), "hide");
+  await press("Backspace", "Enter");
+  await wait(900);
+  check("Live TV after HDMI", await page.evaluate("calls.slice(-2).join()"), "source TV1,tune 80");
+  await press("Backspace");
+  if (await page.$eval(".live", (n) => n.classList.contains("is-on"))) await press("Backspace");
+  await wait(900);
+
   await press("ArrowRight", "Enter");
   await wait(700);
   check("opens an app", await last(), "launch 9Ur5IzDKqV.TizenYouTube");
@@ -289,7 +317,7 @@ async function walkPretendTv() {
 
   await page.reload();
   await page.waitForSelector(".tile.is-focused");
-  check("apps at once the next time", await page.$$eval(".tile-label", (n) => n.map((l) => l.textContent)), "Live TV,YouTube,Netflix,Stremio");
+  check("apps at once the next time", await labels(), "Live TV,YouTube,Netflix,Stremio,Inputs");
 }
 
 try {

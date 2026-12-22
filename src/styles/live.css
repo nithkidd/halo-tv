@@ -33,6 +33,7 @@
 .live.is-lost .live-lost { display: block; }
 .live-lost-title { font: var(--title-1); margin-bottom: 16px; }
 .live-lost .button { margin-top: 48px; }
+.inputs-row .button { margin: 48px 16px 0; }
 
 /* --- Shared parts --- */
 .dimmed { color: rgba(255, 255, 255, 0.66); }
