@@ -47,7 +47,6 @@ export function mountInputs(stage: HTMLElement, inputs: Inputs, onClose: () => v
       await inputs.show(input.number);
       if (!open || showing !== input) return;
       root.classList.remove("is-lost");
-      if (document.documentElement.classList.contains("is-live")) return;
       seeThrough(true);
       toast(stage, `HDMI ${input.number}`);
     } catch (e) {
@@ -60,6 +59,7 @@ export function mountInputs(stage: HTMLElement, inputs: Inputs, onClose: () => v
 
   function close(): void {
     open = false;
+    showing = undefined;
     clearTimeout(coverTimer);
     root.classList.remove("is-on");
     seeThrough(false);
@@ -71,7 +71,7 @@ export function mountInputs(stage: HTMLElement, inputs: Inputs, onClose: () => v
     appId: inputs.appId,
     isOpen: () => open,
     async open() {
-      if (open && showing) return show(showing); // Halo was covered: the picture just goes on
+      if (open && showing) return close(); // the TV had taken over the picture; now it is Halo's turn
       open = true;
       clearTimeout(stopTimer);
       try {
@@ -89,10 +89,7 @@ export function mountInputs(stage: HTMLElement, inputs: Inputs, onClose: () => v
       else pick();
     },
     onKey(key: Key) {
-      if (key === "back") {
-        showing = undefined;
-        return close();
-      }
+      if (key === "back") return close();
       if (showing) {
         if (key !== "ok") return;
         seeThrough(false);

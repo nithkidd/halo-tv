@@ -56,8 +56,12 @@ export async function useAerial(tv: SourceApi): Promise<void> {
   if (tv.tvwindow.getSource("MAIN").type !== "TV") await setSource(tv, "TV");
 }
 
-/** The HDMI sockets. Like live TV, their picture lies behind the page. */
-export function tizenInputs(tv: SourceApi, appId: string): Inputs {
+/**
+ * The HDMI sockets. Their picture lies behind the page like live TV, but only for a second:
+ * then this TV puts its own HDMI screen in front. `leaving` is called before that, so that
+ * the watcher does not bring Halo back and start a tug-of-war.
+ */
+export function tizenInputs(tv: SourceApi, appId: string, leaving: () => void): Inputs {
   return {
     appId,
     picture: el("tv-picture"),
@@ -68,6 +72,7 @@ export function tizenInputs(tv: SourceApi, appId: string): Inputs {
       return inputs(all.connected, true).concat(inputs(all.disconnected, false)).sort((a, b) => a.number - b.number);
     },
     async show(number) {
+      leaving();
       await new Promise<void>((resolve, reject) => tv.tvwindow.show(() => resolve(), reject, FULL, "MAIN", "BEHIND"));
       const now = tv.tvwindow.getSource("MAIN");
       if (now.type === "HDMI" && now.number === number) return; // switching again would blank the screen

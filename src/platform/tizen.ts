@@ -89,7 +89,7 @@ export function tizenPlatform(tizen: TizenApi): Platform {
       listenForKeys(handler);
     },
     tuner: tizenTuner(tizen, LIVE_TV),
-    inputs: tizenInputs(tizen, INPUTS),
+    inputs: tizenInputs(tizen, INPUTS, () => tellWatcher("opened", [INPUTS])),
     onResume(handler) {
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) handler();

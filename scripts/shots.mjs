@@ -308,17 +308,18 @@ async function walkPretendTv() {
   check("shows HDMI", await last(), "source HDMI2");
   check("no choices with one device", await page.evaluate(() => !document.querySelector(".is-on.is-lost")), true);
   await page.waitForSelector(".is-live");
-  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); // Halo was covered for a moment
-  await wait(300);
-  check("does not switch again", await page.evaluate(() => calls.filter((c) => c === "source HDMI2").length), 1);
-  check("picture stays", await page.evaluate(() => document.documentElement.classList.contains("is-live")), true);
+  check("the watcher lets go", await page.evaluate(() => window.told.pop()), "HaloWatch1.Service opened halo.inputs");
   check("layers over HDMI", await covers(), "");
   await press("Enter");
   await wait(300);
   await shot("18-tv-inputs");
-  await press("Backspace");
+  await press("Enter");
+  await wait(900);
+  // The TV shows its own HDMI screen, and later a button brings Halo back: to Home.
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await wait(900);
   check("HDMI closes", await last(), "hide");
+  check("Home is back", await page.evaluate(() => document.querySelectorAll(".live.is-on, .is-live, .launch.is-open").length), 0);
   await press("Backspace", "Enter");
   await wait(900);
   check("Live TV after HDMI", await page.evaluate("calls.slice(-2).join()"), "source TV1,tune 80");
