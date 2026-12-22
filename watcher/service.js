@@ -54,6 +54,8 @@ function createWatch(now) {
     /** Halo itself says it is being covered: one look is enough to be sure. */
     hidden: function () { if (front === "halo" && !arriving) away = AWAY_LOOKS - 1; },
     opened: function (id, at) { follow(id, at, false); chosen = nameOf(id); },
+    /** Whether it cannot see what is in front: a Samsung screen, or an app not seen so far. */
+    blind: function () { return front === "free" || (front !== "halo" && !seen); },
     /** The apps whose appearance means that their button was pressed. */
     buttons: function () { return BUTTONS.filter(function (id) { return id !== chosen; }); },
     /** Another app turned out to be on screen. */
@@ -102,7 +104,6 @@ var apps = [];
 var events = [];
 var started = Date.now();
 var busy = false;
-var looks = 0;
 var timer;
 var server;
 
@@ -135,20 +136,34 @@ function visible(id, done) {
 function look() {
   if (busy) return;
   busy = true;
-  looks++;
   visible(HALO, function (halo) {
     var front = watch.front();
-    // Left alone, but one of the buttons still leads to Halo.
-    if (halo === false && front === "free" && looks % 2 === 0) {
-      return anyVisible(watch.buttons(), function (id) {
-        if (!id) return decide(halo);
-        note("button " + id);
-        bringBack();
-      });
+    if (halo !== false || !watch.blind()) return lookAtFront();
+    noteChanges();
+    // The app in front does not say that it is there, but one of the buttons still leads to Halo.
+    anyVisible(watch.buttons(), function (id) {
+      if (!id) return lookAtFront();
+      note("button " + id);
+      bringBack();
+    });
+
+    function lookAtFront() {
+      if (halo === true || front === "halo" || front === "free") return decide(halo);
+      visible(front, function (app) { decide(halo, app); });
     }
-    if (halo === true || front === "halo" || front === "free") return decide(halo);
-    visible(front, function (app) { decide(halo, app); });
   });
+}
+
+// On trial: this Samsung program seems to run for a moment whenever the screen changes. If so
+// it could tell when an app that never reports itself was left. For now it is only noted.
+var CHANGES = "com.samsung.tv.bixby-context-client";
+var changing = false;
+function noteChanges() {
+  tizen.application.getAppsContext(function (contexts) {
+    var is = contexts.some(function (c) { return c.appId === CHANGES; });
+    if (is && !changing) note("screen changed?");
+    changing = is;
+  }, function () {});
 }
 
 function decide(halo, app) {
@@ -187,9 +202,6 @@ function bringBack() {
 function begin() {
   if (timer) return;
   timer = setInterval(look, EVERY_MS);
-  try {
-    tizen.application.addAppStatusChangeListener(function (id, active) { note("status " + id + " " + active); });
-  } catch (e) { note("status listener: " + e.message); }
   server = http.createServer(function (request, reply) {
     reply.setHeader("Content-Type", "application/json");
     reply.end(JSON.stringify({ started: started, now: Date.now(), cpu: process.cpuUsage(), front: watch.front(), apps: apps.length, events: events }));

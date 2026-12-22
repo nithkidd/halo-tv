@@ -123,3 +123,18 @@ test("the Netflix button means Halo, unless Halo opened Netflix", () => {
   t.look(3, true);
   assert.ok(t.watch.buttons().includes(netflix));
 });
+
+test("the buttons count from the moment an app was opened, until that app is seen", () => {
+  const t = tv();
+  t.look(3, true);
+  assert.equal(t.watch.blind(), false);
+  t.open("youtube");
+  t.look(3, false, false);
+  assert.equal(t.watch.blind(), true);
+  t.look(200, false, false);
+  assert.equal(t.watch.blind(), true);
+  t.look(3, true);
+  t.open("netflix");
+  t.look(3, false, true);
+  assert.equal(t.watch.blind(), false);
+});
