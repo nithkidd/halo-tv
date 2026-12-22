@@ -5,8 +5,8 @@ see at power‑on and when you press Home, without replacing Tizen and without r
 
 > Target device: **Samsung UA43BU8100KXXT** (2022, Tizen 6.5, Chromium 85).
 > Halo is an independent, non‑commercial project. It is **not** affiliated with or
-> endorsed by Apple or Samsung, uses no Apple fonts, icons or artwork, and ships no
-> Apple branding. "tvOS" is referenced only to describe the visual style being emulated.
+> endorsed by Apple or Samsung, and this repository contains no Apple fonts,
+> icons, artwork or branding. "tvOS" is referenced only to describe the visual style being emulated.
 
 ## What it is
 
@@ -22,13 +22,24 @@ see at power‑on and when you press Home, without replacing Tizen and without r
 
 ```bash
 npm install
-npm run dev        # opens a local server; use arrow keys as the remote, Enter = OK, Backspace = Back
+npm run dev        # then open http://localhost:5173
+npm run check      # types, Chromium 85 guardrail, unit tests
+npm run shots      # walks through the preview and saves screenshots
 ```
+
+| Remote | Laptop |
+|---|---|
+| Arrows | Arrow keys |
+| OK | Enter |
+| Hold OK (rearrange apps) | Hold Enter |
+| Back | Backspace or Escape |
+
+To use SF Pro instead of Inter, see `fonts-local/README.md`.
 
 ## Build for the TV
 
 ```bash
-npm run build:tv   # produces the Tizen .wgt payload in dist/tv
+npm run build:tv   # builds the app files into dist/tv (packaging comes later)
 ```
 
 Signing and installing the `.wgt` needs Samsung's Tizen tooling and a developer

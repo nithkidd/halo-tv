@@ -2,17 +2,17 @@
 
 This project bundles or adapts the following. Each keeps its own licence.
 
-## Fonts (to be added in the foundation phase)
+## Fonts
 
 - **Inter** — © The Inter Project Authors. SIL Open Font License 1.1.
   UI text. "Inter" is a Reserved Font Name.
 - **Noto Sans Khmer** — © The Noto Project Authors. SIL Open Font License 1.1.
   Khmer channel and programme names.
 
-We do **not** use Apple's SF Pro / SF Compact (licence forbids embedding in software
-and use on non‑Apple systems) nor SF Symbols.
+Apple's SF Pro and New York are **not** distributed here. A local build uses the
+owner's own copies if they are placed in `fonts-local/`, which git ignores.
 
-## Icons (to be added in the foundation phase)
+## Icons
 
 - **Phosphor Icons** — © Phosphor Icons. MIT License.
   Chosen for its weight/fill range, which reads closest to the system style we emulate.
