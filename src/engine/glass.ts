@@ -36,54 +36,93 @@ export function blurred(source: HTMLCanvasElement, radius: number, saturation = 
   return canvas;
 }
 
+/**
+ * Only the corners are worked out pixel by pixel, which is slow on the TV. The middle
+ * is one drawing, and along a straight side every line of the rim is one too.
+ * The radius must be at least the rim's width.
+ */
 export function bakeGlass(backdrop: Backdrop, rect: Rect, radius: number): HTMLCanvasElement {
   const { x: left, y: top, width: w, height: h } = rect;
-  const pixels = (c: HTMLCanvasElement) => context(c).getImageData(left, top, w, h).data;
+  const { canvas, ctx } = newCanvas(w, h);
+  const copy = (from: HTMLCanvasElement, sx: number, sy: number, x: number, y: number, cw: number, ch: number) =>
+    ctx.drawImage(from, left + sx, top + sy, cw, ch, x, y, cw, ch);
+
+  copy(backdrop.frosted, 0, 0, 0, 0, w, h);
+  ctx.fillStyle = `rgba(255, 255, 255, ${TINT})`;
+  ctx.fillRect(0, 0, w, h);
+
+  const wide = w - 2 * radius;
+  const tall = h - 2 * radius;
+  for (let i = 0; i < BEZEL; i++) {
+    const depth = i + 0.5;
+    const reach = Math.round(bend(depth));
+    const line = (x: number, y: number, cw: number, ch: number, nx: number, ny: number) => {
+      if (cw <= 0 || ch <= 0) return;
+      const sx = clamp(x - nx * reach, w - 1);
+      const sy = clamp(y - ny * reach, h - 1);
+      ctx.clearRect(x, y, cw, ch);
+      copy(backdrop.frosted, sx, sy, x, y, cw, ch);
+      ctx.globalAlpha = rim(depth);
+      copy(backdrop.sharp, sx, sy, x, y, cw, ch);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = `rgba(255, 255, 255, ${whiteness(depth, nx, ny)})`;
+      ctx.fillRect(x, y, cw, ch);
+      if (depth < 1) {
+        ctx.globalCompositeOperation = "destination-out"; // antialiased outline
+        ctx.fillStyle = `rgba(0, 0, 0, ${1 - depth})`;
+        ctx.fillRect(x, y, cw, ch);
+        ctx.globalCompositeOperation = "source-over";
+      }
+    };
+    line(radius, i, wide, 1, 0, -1);
+    line(radius, h - 1 - i, wide, 1, 0, 1);
+    line(i, radius, 1, tall, -1, 0);
+    line(w - 1 - i, radius, 1, tall, 1, 0);
+  }
+
+  for (const right of [false, true]) {
+    for (const bottom of [false, true]) bakeCorner(ctx, backdrop, rect, radius, right, bottom);
+  }
+  return canvas;
+}
+
+function bakeCorner(ctx: CanvasRenderingContext2D, backdrop: Backdrop, rect: Rect, radius: number, right: boolean, bottom: boolean): void {
+  const x0 = right ? rect.width - radius : 0;
+  const y0 = bottom ? rect.height - radius : 0;
+  // The rim samples towards the middle, so read a little more than the corner itself.
+  const size = radius + BEND;
+  const rx = clamp(right ? x0 - BEND : 0, rect.width - 1);
+  const ry = clamp(bottom ? y0 - BEND : 0, rect.height - 1);
+  const rw = Math.min(size, rect.width - rx);
+  const rh = Math.min(size, rect.height - ry);
+  const pixels = (c: HTMLCanvasElement) => context(c).getImageData(rect.x + rx, rect.y + ry, rw, rh).data;
   const sharp = pixels(backdrop.sharp);
   const frosted = pixels(backdrop.frosted);
-
-  const { canvas, ctx } = newCanvas(w, h);
-  const image = ctx.createImageData(w, h);
+  const image = ctx.createImageData(radius, radius);
   const out = image.data;
 
-  for (let y = 0; y < h; y++) {
-    const py = y + 0.5 - h / 2;
-    const qy = Math.abs(py) - h / 2 + radius;
-    for (let x = 0; x < w; x++) {
-      const px = x + 0.5 - w / 2;
-      const qx = Math.abs(px) - w / 2 + radius;
-
-      // How far inside the rounded rectangle this pixel is.
-      const ox = Math.max(qx, 0);
-      const oy = Math.max(qy, 0);
+  for (let y = 0; y < radius; y++) {
+    for (let x = 0; x < radius; x++) {
+      const ox = right ? x + 0.5 : radius - x - 0.5;
+      const oy = bottom ? y + 0.5 : radius - y - 0.5;
       const corner = Math.sqrt(ox * ox + oy * oy);
-      const depth = radius - corner - Math.min(Math.max(qx, qy), 0);
+      const depth = radius - corner;
       if (depth <= 0) continue;
 
-      const i = (y * w + x) * 4;
-      let from = i;
+      let sx = x0 + x;
+      let sy = y0 + y;
       let edge = 0;
-      let shine = 0;
-
+      let white = TINT;
       if (depth < BEZEL) {
-        // Outward direction, then sample further in the closer we are to the edge.
-        let nx = corner > 0 ? ox / corner : qx > qy ? 1 : 0;
-        let ny = corner > 0 ? oy / corner : qx > qy ? 0 : 1;
-        if (px < 0) nx = -nx;
-        if (py < 0) ny = -ny;
-
-        edge = (1 - depth / BEZEL) ** 2;
-        const sx = clamp(Math.round(x - nx * edge * BEND), w - 1);
-        const sy = clamp(Math.round(y - ny * edge * BEND), h - 1);
-        from = (sy * w + sx) * 4;
-
-        const facing = nx * LIGHT.x + ny * LIGHT.y;
-        const lit = (facing > 0 ? facing : -facing * 0.55) ** 2;
-        const line = Math.max(0, 1 - Math.abs(depth - 1.2) / 1.8);
-        shine = (0.1 + 0.75 * lit) * line + 0.1 * edge * lit;
+        const nx = (right ? ox : -ox) / corner;
+        const ny = (bottom ? oy : -oy) / corner;
+        sx = clamp(Math.round(sx - nx * bend(depth)), rect.width - 1);
+        sy = clamp(Math.round(sy - ny * bend(depth)), rect.height - 1);
+        edge = rim(depth);
+        white = whiteness(depth, nx, ny);
       }
-
-      const white = TINT + (1 - TINT) * shine;
+      const from = ((sy - ry) * rw + sx - rx) * 4;
+      const i = (y * radius + x) * 4;
       for (let c = 0; c < 3; c++) {
         const behind = frosted[from + c]! * (1 - edge) + sharp[from + c]! * edge;
         out[i + c] = behind * (1 - white) + 255 * white;
@@ -91,9 +130,26 @@ export function bakeGlass(backdrop: Backdrop, rect: Rect, radius: number): HTMLC
       out[i + 3] = 255 * Math.min(1, depth); // antialiased outline
     }
   }
+  ctx.putImageData(image, x0, y0);
+}
 
-  ctx.putImageData(image, 0, 0);
-  return canvas;
+/** 1 at the outline, 0 where the rim ends. */
+function rim(depth: number): number {
+  return (1 - depth / BEZEL) ** 2;
+}
+
+/** How far towards the middle a rim pixel looks. */
+function bend(depth: number): number {
+  return rim(depth) * BEND;
+}
+
+/** Tint plus the lit line along the outline. (nx, ny) points outwards. */
+function whiteness(depth: number, nx: number, ny: number): number {
+  const facing = nx * LIGHT.x + ny * LIGHT.y;
+  const lit = (facing > 0 ? facing : -facing * 0.55) ** 2;
+  const line = Math.max(0, 1 - Math.abs(depth - 1.2) / 1.8);
+  const shine = (0.1 + 0.75 * lit) * line + 0.1 * rim(depth) * lit;
+  return TINT + (1 - TINT) * shine;
 }
 
 export function newCanvas(width: number, height: number) {
