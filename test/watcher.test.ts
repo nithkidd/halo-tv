@@ -110,3 +110,16 @@ test("when Halo says it is covered, one look is enough, but not for an app it op
   t.watch.hidden();
   assert.equal(t.look(5, false, false), false);
 });
+
+test("the Netflix button means Halo, unless Halo opened Netflix", () => {
+  const t = tv();
+  const netflix = "3201907018807";
+  assert.ok(t.watch.buttons().includes(netflix));
+  t.look(3, true);
+  t.open("org.tizen.netflix-app"); // Samsung's own name for it
+  assert.ok(!t.watch.buttons().includes(netflix));
+  t.look(200, false, false); // slow to appear, so it is left alone
+  assert.ok(!t.watch.buttons().includes(netflix));
+  t.look(3, true);
+  assert.ok(t.watch.buttons().includes(netflix));
+});
