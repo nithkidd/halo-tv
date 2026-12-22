@@ -29,6 +29,7 @@ try {
   await page.goto(pathToFileURL(join(root, "dist", "shots", "index.html")).href);
   await page.waitForSelector(".tile.is-focused");
   await page.evaluate(() => document.fonts.ready);
+  await page.waitForNetworkIdle({ idleTime: 200 });
 
   const press = async (...keys) => {
     for (const k of keys) {
@@ -47,27 +48,30 @@ try {
   };
 
   // Every tile must show real artwork, not a path or an empty face.
-  const blank = await page.$$eval(".tile-glyph", (g) => g.filter((n) => !n.querySelector("svg, img, b")).length);
+  const blank = await page.$$eval(".tile-glyph", (g) => g.filter((n) => {
+    const img = n.querySelector("img");
+    return img ? !img.naturalWidth : !n.querySelector("svg, b");
+  }).length);
   if (blank) errors.push(`${blank} tiles have no icon`);
 
   await shot("1-home");
   await press("ArrowRight", "ArrowRight", "ArrowRight");
-  await expect("Music");
+  await expect("Netflix");
   await shot("2-dock");
   await press("ArrowDown", "ArrowLeft");
-  await expect("Browser");
+  await expect("Spotify");
   await shot("3-grid");
 
-  // Hold OK, carry Browser one place right, drop it.
+  // Hold OK, carry Spotify one place right, drop it.
   await page.keyboard.down("Enter");
   await wait(700);
   await page.keyboard.up("Enter");
   await press("ArrowRight");
   await shot("4-rearrange");
   await press("Enter");
-  await expect("Browser");
+  await expect("Spotify");
   const order = await page.evaluate(() => JSON.parse(localStorage.getItem("halo.order")));
-  if (order[9] !== "preview.browser") errors.push("new order was not saved: " + order);
+  if (order[9] !== "preview.spotify") errors.push("new order was not saved: " + order);
 
   await press("Enter");
   await wait(110);
@@ -77,7 +81,7 @@ try {
   await wait(1200);
   if (await page.$eval(".launch", (n) => getComputedStyle(n).display !== "none")) errors.push("launch view did not close");
   await press("Backspace");
-  await expect("Live TV");
+  await expect("Apple TV");
 } finally {
   await browser.close();
 }
