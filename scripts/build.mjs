@@ -91,6 +91,7 @@ const buildOptions = {
   logLevel: "info",
   define: {
     __ART__: JSON.stringify(art), __LOGOS__: JSON.stringify(logos),
+    __SF_SYMBOLS__: JSON.stringify(existsSync(join(root, "fonts-local", "SF-Pro.woff2"))),
     __MY_CHANNELS__: JSON.stringify(channelNames),
     __MY_ORDER__: JSON.stringify(channelOrder),
     __MY_PHYSICAL__: JSON.stringify(channelPhysical),

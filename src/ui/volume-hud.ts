@@ -1,7 +1,6 @@
-import speaker from "@phosphor-icons/core/assets/fill/speaker-high-fill.svg";
-import silent from "@phosphor-icons/core/assets/fill/speaker-slash-fill.svg";
 import type { Volume } from "../platform/types";
 import { el } from "./dom";
+import { setSymbol } from "./symbols";
 
 const SHOWN_MS = 1800;
 
@@ -12,7 +11,7 @@ export function volumeMeter(row: HTMLElement, volume: Volume): () => void {
   const number = el("control-level", row);
   return () => {
     const { level, muted } = volume.get();
-    icon.innerHTML = muted ? silent : speaker;
+    setSymbol(icon, muted ? "silent" : "speaker");
     fill.style.width = (muted ? 0 : level) + "%";
     number.textContent = muted ? "Off" : String(level);
   };

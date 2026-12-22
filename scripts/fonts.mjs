@@ -1,6 +1,6 @@
 // Unpacks SF Pro and New York from Apple's .dmg files into fonts-local/, keeping
-// only Latin letters and punctuation: the full SF Pro is 21 MB, too much for a TV.
-// Usage: npm run fonts [-- <folder holding the .dmg files>]   (default: Downloads)
+// only Latin letters, punctuation and the symbols Halo shows (src/ui/symbols.json): the full SF Pro is 21 MB, too much for a TV.
+// Usage: npm run fonts [-- <folder holding the .dmg or .ttf files>]   (default: Downloads)
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -25,6 +25,9 @@ const ranges = [
 ];
 const characters = ranges
   .map(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => String.fromCharCode(a + i)).join(""))
+  .join("");
+const symbols = Object.values(JSON.parse(readFileSync(join(root, "src", "ui", "symbols.json"), "utf8")))
+  .map((code) => String.fromCodePoint(parseInt(code, 16)))
   .join("");
 
 const files = (dir) =>
@@ -58,14 +61,15 @@ function unpack(dmg, font, work) {
 
 for (const [dmg, font] of Object.entries(wanted)) {
   const source = join(from, dmg);
-  if (!existsSync(source)) {
+  const ready = join(from, font);
+  if (!existsSync(source) && !existsSync(ready)) {
     console.log(`-  ${dmg} is not in ${from}`);
     continue;
   }
   const work = mkdtempSync(join(tmpdir(), "halo-fonts-"));
   try {
-    const full = readFileSync(unpack(source, font, work));
-    const small = await subsetFont(full, characters, { targetFormat: "woff2" });
+    const full = readFileSync(existsSync(ready) ? ready : unpack(source, font, work));
+    const small = await subsetFont(full, font === "SF-Pro.ttf" ? characters + symbols : characters, { targetFormat: "woff2" });
     const name = font.replace(".ttf", ".woff2");
     writeFileSync(join(root, "fonts-local", name), small);
     console.log(`ok ${name}  ${Math.round(full.length / 1024)} KB -> ${Math.round(small.length / 1024)} KB`);
