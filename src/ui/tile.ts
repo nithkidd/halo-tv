@@ -88,9 +88,15 @@ export function paintFace(parent: HTMLElement, app: AppInfo): HTMLElement {
   } else if (app.svg) {
     glyph.innerHTML = app.svg;
   } else if (app.icon) {
+    // Give it the tvOS shape: its own icon, over a blurred copy filling the tile.
+    glyph.classList.add("is-adapted");
+    const fill = glyph.appendChild(new Image());
     const img = glyph.appendChild(new Image());
-    img.onerror = letter;
-    img.src = app.icon;
+    img.onerror = () => {
+      glyph.classList.remove("is-adapted");
+      letter();
+    };
+    fill.src = img.src = app.icon;
   } else {
     letter();
   }
