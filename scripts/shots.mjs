@@ -56,22 +56,22 @@ try {
 
   await shot("1-home");
   await press("ArrowRight", "ArrowRight", "ArrowRight");
-  await expect("Netflix");
+  await expect("Spotify");
   await shot("2-dock");
   await press("ArrowDown", "ArrowLeft");
-  await expect("Spotify");
+  await expect("Samsung TV Plus");
   await shot("3-grid");
 
-  // Hold OK, carry Spotify one place right, drop it.
+  // Hold OK, carry TV Plus one place right, drop it.
   await page.keyboard.down("Enter");
   await wait(700);
   await page.keyboard.up("Enter");
   await press("ArrowRight");
   await shot("4-rearrange");
   await press("Enter");
-  await expect("Spotify");
+  await expect("Samsung TV Plus");
   const order = await page.evaluate(() => JSON.parse(localStorage.getItem("halo.order")));
-  if (order[9] !== "preview.spotify") errors.push("new order was not saved: " + order);
+  if (order[9] !== "preview.samsungtvplus") errors.push("new order was not saved: " + order);
 
   await press("Enter");
   await wait(110);
@@ -81,7 +81,7 @@ try {
   await wait(1200);
   if (await page.$eval(".launch", (n) => getComputedStyle(n).display !== "none")) errors.push("launch view did not close");
   await press("Backspace");
-  await expect("Apple TV");
+  await expect("Live TV");
 } finally {
   await browser.close();
 }
