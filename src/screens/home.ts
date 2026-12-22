@@ -11,11 +11,11 @@ import { createTile, type Tile } from "../ui/tile";
 import { drawWallpaper } from "../ui/wallpaper";
 
 const COLUMN = 300; // 260 px tile + 40 px gap
-const DOCK: Rect = { x: 40, y: 786, width: 1840, height: 258 };
-const DOCK_TILE_Y = DOCK.y + 34;
-const GRID_Y = 1092;
-const ROW = 256; // 156 px tile + 100 px gap
-const GRID_SCROLL = GRID_Y + 78 - 540; // brings the first grid row to mid-screen
+const DOCK: Rect = { x: 40, y: 782, width: 1840, height: 230 };
+const DOCK_TILE_Y = DOCK.y + 37;
+const GRID_Y = 1060; // the first row peeks in below the dock
+const ROW = 260; // 156 px tile + 104 px gap
+const GRID_SCROLL = DOCK.y - 60; // takes the dock to the top of the screen
 const CLOCK: Rect = { x: 1668, y: 48, width: 172, height: 64 };
 
 const LAUNCH_MS = 380; // let the tile mostly fill the screen before switching apps
@@ -34,7 +34,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   const clear = makeBackdrop(wallpaper);
   const dim = makeBackdrop(soft);
   const dock = glassPane("dock", 58, { rect: DOCK, backdrop: clear }, { rect: { ...DOCK, y: DOCK.y - GRID_SCROLL }, backdrop: dim });
-  const clock = glassPane("clock-pane", 32, { rect: CLOCK, backdrop: clear }, { rect: CLOCK, backdrop: dim });
+  const clock = glassPane("clock-pane", 32, { rect: CLOCK, backdrop: clear });
   place(dock.node, DOCK);
   place(clock.node, CLOCK);
   startClock(clock.node);
@@ -59,14 +59,13 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     soft.style.opacity = String(p);
     shelf.style.opacity = String(1 - p);
     dock.blend(p);
-    clock.blend(p);
-    // Rows scrolling past the first would slide under the clock.
-    clock.node.style.opacity = String(1 - Math.min(1, Math.max(0, (scroll.value - GRID_SCROLL) / 80)));
+    clock.node.style.opacity = String(1 - Math.min(1, p * 2)); // gone before the dock gets there
   });
 
   function layout(instantly = false): void {
     tiles.forEach((t, i) => {
       const { x, y } = position(i);
+      t.node.classList.toggle("in-dock", i < COLUMNS);
       t.place(x, y, instantly);
     });
   }

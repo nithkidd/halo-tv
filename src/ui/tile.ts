@@ -81,7 +81,11 @@ export function paintFace(parent: HTMLElement, app: AppInfo): HTMLElement {
     glyph.innerHTML = "";
     glyph.appendChild(document.createElement("b")).textContent = app.name.charAt(0);
   };
-  if (app.svg) {
+  if (app.wide) {
+    const img = glyph.appendChild(new Image());
+    img.className = "is-wide";
+    img.src = app.wide;
+  } else if (app.svg) {
     glyph.innerHTML = app.svg;
   } else if (app.icon) {
     const img = glyph.appendChild(new Image());

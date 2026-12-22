@@ -10,7 +10,7 @@
 
 .shelf {
   left: var(--safe-x);
-  top: 660px;
+  top: 84px;
   font: var(--title-1);
   letter-spacing: -1px;
   white-space: nowrap;
@@ -20,7 +20,7 @@
 .clock {
   position: absolute;
   width: 100%;
-  font: 600 29px/64px var(--font);
+  font: 500 29px/64px var(--font);
   font-feature-settings: "tnum";
   text-align: center;
 }
@@ -65,6 +65,14 @@
 }
 .tile-glyph svg { width: 84px; height: 84px; fill: #fff; }
 .tile-glyph img { max-width: 100%; max-height: 100%; }
+/* Slightly oversized, so the parallax never shows an edge. */
+.tile-glyph img.is-wide {
+  flex: none;
+  width: 106%;
+  height: 106%;
+  max-width: none;
+  max-height: none;
+}
 .tile-glyph b { font: 600 72px/1 var(--font); }
 .tile-sheen {
   position: absolute;
@@ -97,7 +105,7 @@
   transition: opacity 0.18s;
 }
 .tile.is-focused { z-index: 2; }
-.tile.is-focused .tile-label { opacity: 1; }
+.tile.is-focused:not(.in-dock) .tile-label { opacity: 1; }
 
 /* Rearranging: every tile but the held one wobbles. */
 @keyframes wobble {
