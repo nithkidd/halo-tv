@@ -20,6 +20,7 @@ const names = [
   "SmartThings",
   "Screen Mirroring",
   "Disney+",
+  "Apple TV",
   "Apple Music",
 ]
 

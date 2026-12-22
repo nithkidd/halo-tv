@@ -1,5 +1,6 @@
 [
-  {"icon": "tv", "names": ["Live TV", "Apple TV"], "ids": ["org.tizen.tv-viewer", "3201807016597"]},
+  {"icon": "livetv", "names": ["Live TV"], "ids": ["org.tizen.tv-viewer"]},
+  {"icon": "tv", "names": ["Apple TV"], "ids": ["3201807016597"]},
   {"icon": "music", "names": ["Apple Music"], "ids": ["3201908019041"]},
   {"icon": "podcasts", "names": ["Apple Podcasts", "Podcasts"], "ids": []},
   {"icon": "photos", "names": ["Gallery", "Photos"], "ids": ["com.samsung.tv.gallery"]},

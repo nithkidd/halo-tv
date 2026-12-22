@@ -14,6 +14,8 @@ test("falls back to the name, ignoring taglines", () => {
 });
 
 test("does not mistake one app for another", () => {
+  assert.equal(iconName("org.tizen.tv-viewer", "Live TV"), "livetv");
+  assert.equal(iconName("3201807016597", "Apple TV"), "tv");
   assert.equal(iconName("unknown", "YouTube Kids"), "youtubekids");
   assert.equal(iconName("unknown", "YouTube TV"), undefined);
   assert.equal(iconName("unknown", "Cinemax"), undefined);
