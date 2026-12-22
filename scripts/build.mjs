@@ -11,7 +11,7 @@
 
 import * as esbuild from "esbuild";
 import { cp, mkdir, rm, readdir, stat, writeFile } from "node:fs/promises";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,16 +25,30 @@ const outdir = join(root, "dist", target);
 /** Optional fonts the owner supplies; see fonts-local/README.md. */
 const localFonts = { "SF-Pro.woff2": "SF Pro", "NewYork.woff2": "New York" };
 
-/** Optional tvOS icons; see icons-local/README.md. */
-const iconDir = join(root, "icons-local");
-const iconList = join(iconDir, "manifest.json");
-const icons = existsSync(iconList) ? JSON.parse(readFileSync(iconList, "utf8")) : {};
+/**
+ * App artwork by icon name: drawn SVGs, plus downloaded pictures.
+ * src/icons/ is Halo's own; icons-local/ is optional, see its README.
+ */
+const art = {};
+const pictures = join(root, "icons-local");
+if (existsSync(join(pictures, "manifest.json"))) {
+  const accents = JSON.parse(readFileSync(join(pictures, "manifest.json"), "utf8"));
+  for (const [name, accent] of Object.entries(accents)) art[name] = { wide: `icons/${name}.webp`, colors: [accent, accent] };
+}
+for (const dir of [join(root, "src", "icons"), join(pictures, "drawn")]) {
+  if (!existsSync(dir)) continue;
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".svg"))) {
+    const svg = readFileSync(join(dir, file), "utf8").trim();
+    const color = (edge) => svg.match(new RegExp(`data-${edge}="([^"]+)"`))[1];
+    art[file.replace(".svg", "")] = { svg, colors: [color("top"), color("bottom")] };
+  }
+}
 
 async function copyStatic() {
-  for (const name of Object.keys(icons)) {
-    await cp(join(iconDir, name + ".webp"), join(outdir, "icons", name + ".webp"));
+  for (const { wide } of Object.values(art)) {
+    if (wide) await cp(join(pictures, wide.replace("icons/", "")), join(outdir, wide));
   }
-  console.log(`tvOS icons: ${Object.keys(icons).length || "none, run npm run icons"}`);
+  console.log(`App icons: ${Object.keys(art).length}`);
   await cp(join(root, "src", "index.html"), join(outdir, "index.html"));
   let css = "";
   for (const [file, family] of Object.entries(localFonts)) {
@@ -60,7 +74,7 @@ const buildOptions = {
   legalComments: "none",
   logLevel: "info",
   define: {
-    __ICONS__: JSON.stringify(icons),
+    __ART__: JSON.stringify(art),
     "import.meta.env.TARGET": JSON.stringify(target),
     "import.meta.env.DEV": JSON.stringify(serve),
   },
