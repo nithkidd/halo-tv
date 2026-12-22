@@ -39,6 +39,8 @@ function createWatch(now) {
 
   return {
     front: function () { return front; },
+    /** Halo itself says it is being covered: one look is enough to be sure. */
+    hidden: function () { if (front === "halo" && !arriving) away = AWAY_LOOKS - 1; },
     opened: function (id, at) { follow(id, at, false); },
     /** Another app turned out to be on screen. */
     found: function (id, at) { follow(id, at, true); },
@@ -95,44 +97,55 @@ function note(what) {
 }
 
 /** The TV's address on the home network, the only one at which it answers about casting. */
-function address() {
-  var all = require("os").networkInterfaces();
-  for (var name in all) {
-    for (var i = 0; i < all[name].length; i++) {
-      if (all[name][i].family === "IPv4" && !all[name][i].internal) return all[name][i].address;
-    }
-  }
-  return "127.0.0.1";
+var address;
+function findAddress(done) {
+  if (address) return done(address);
+  var request = http.get({ host: "127.0.0.1", port: 8001, path: "/api/v2/" }, function (reply) {
+    var body = "";
+    reply.on("data", function (part) { body += part; });
+    reply.on("end", function () {
+      try { address = JSON.parse(body).device.ip; } catch (e) { note("no address"); }
+      done(address);
+    });
+  });
+  request.setTimeout(1500, function () { request.abort(); });
+  request.on("error", function () { done(undefined); });
 }
 
 /** YouTube never says it is visible, but the TV tells phones that want to cast whether it runs. */
 var CAST = { "111299001912": "YouTube", "9Ur5IzDKqV.TizenYouTube": "YouTube" };
 var lastState = {};
 
+/** Calls `done` once, however the request ends. */
+function once(done) {
+  return function (value) { if (done) { var call = done; done = undefined; call(value); } };
+}
+
 function visible(id, done) {
-  if (!CAST[id]) return ask(id, done);
+  done = once(done);
   ask(id, function (yes) {
-    if (yes === true) return done(true);
-    var answered = false;
-    function finish(value) { if (!answered) { answered = true; done(value); } }
-    var request = http.get({ host: address(), port: 8080, path: "/ws/apps/" + CAST[id] }, function (reply) {
-      var body = "";
-      reply.on("data", function (part) { body += part; });
-      reply.on("end", function () {
-        var state = (/<state>(\w+)/.exec(body) || [])[1] || "none";
-        if (state !== lastState[id]) note(CAST[id] + " is " + state);
-        lastState[id] = state;
-        finish(state === "running" ? true : yes);
+    if (yes === true || !CAST[id]) return done(yes);
+    findAddress(once(function (host) {
+      if (!host) return done(undefined);
+      var request = http.get({ host: host, port: 8080, path: "/ws/apps/" + CAST[id] }, function (reply) {
+        var body = "";
+        reply.on("data", function (part) { body += part; });
+        reply.on("end", function () {
+          var state = (/<state>(\w+)/.exec(body) || [])[1];
+          if (!state) address = undefined; // it may have changed
+          if (state !== lastState[id]) note(CAST[id] + " is " + (state || "unknown, " + reply.statusCode));
+          lastState[id] = state;
+          done(state === "running" ? true : state ? yes : undefined);
+        });
       });
-    });
-    request.setTimeout(1500, function () { request.abort(); });
-    request.on("error", function () { finish(undefined); });
+      request.setTimeout(1500, function () { request.abort(); });
+      request.on("error", function () { address = undefined; done(undefined); });
+    }));
   });
 }
 
 function ask(id, done) {
-  var answered = false;
-  function answer(value) { if (!answered) { answered = true; done(value); } }
+  var answer = once(done);
   var request = http.get({ host: "127.0.0.1", port: 8001, path: "/api/v2/applications/" + id }, function (reply) {
     var body = "";
     reply.on("data", function (part) { body += part; });
@@ -183,6 +196,7 @@ function decide(halo, app) {
 function begin() {
   if (timer) return;
   timer = setInterval(look, EVERY_MS);
+  visible("111299001912", function () {}); // notes whether the TV tells us about YouTube
   server = http.createServer(function (request, reply) {
     reply.setHeader("Content-Type", "application/json");
     reply.end(JSON.stringify({ started: started, now: Date.now(), cpu: process.cpuUsage(), front: watch.front(), apps: apps.length, events: events }));
@@ -191,13 +205,14 @@ function begin() {
   server.listen(9444, "127.0.0.1");
 }
 
-/** Halo sends "apps" when it starts, and "opened" just before it opens one. */
+/** Halo sends "apps" when it appears, "opened" just before it opens one, "hidden" when covered. */
 function listen() {
   begin();
   try {
     var request = tizen.application.getCurrentApplication().getRequestedAppControl();
     (request ? request.appControl.data : []).forEach(function (item) {
       if (item.key === "apps") { apps = item.value; note(apps.length + " apps"); }
+      if (item.key === "hidden") { note("Halo is covered"); watch.hidden(); look(); }
       if (item.key === "opened") { watch.opened(item.value[0], Date.now()); note("opened " + item.value[0]); }
     });
   } catch (e) { note("request: " + e.message); }

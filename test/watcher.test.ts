@@ -99,3 +99,14 @@ test("an app that never opened does not keep Halo from coming back later", () =>
   t.look(80, true, false);
   assert.equal(t.look(4, false), true);
 });
+
+test("when Halo says it is covered, one look is enough, but not for an app it opened", () => {
+  const t = tv();
+  t.look(3, true);
+  t.watch.hidden();
+  assert.equal(t.look(1, false), true);
+  t.look(3, true);
+  t.open("netflix");
+  t.watch.hidden();
+  assert.equal(t.look(5, false, false), false);
+});

@@ -34,7 +34,7 @@ const liveTv: AppInfo = { id: LIVE_TV, name: "Live TV", colors: colorsFor(LIVE_T
 
 export function tizenPlatform(tizen: TizenApi): Platform {
   /** Keeps the watcher informed; this also starts it, which the TV does not do by itself. */
-  const tellWatcher = (key: "apps" | "opened", value: string[]) => {
+  const tellWatcher = (key: "apps" | "opened" | "hidden", value: string[]) => {
     try {
       const data = [new tizen.ApplicationControlData(key, value)];
       const request = new tizen.ApplicationControl("http://tizen.org/appcontrol/operation/service", null, null, null, data);
@@ -44,8 +44,9 @@ export function tizenPlatform(tizen: TizenApi): Platform {
     }
   };
   let ids: string[] = [];
-  const tellApps = () => void (ids.length && !document.hidden && tellWatcher("apps", ids));
-  document.addEventListener("visibilitychange", tellApps); // it may have been restarted meanwhile
+  const tellApps = () => void (ids.length && tellWatcher("apps", ids));
+  // The watcher may have been restarted while Halo was away, so it gets the apps again.
+  document.addEventListener("visibilitychange", () => (document.hidden ? tellWatcher("hidden", ["yes"]) : tellApps()));
   return {
     name: "tizen",
     apps(show) {
