@@ -7,6 +7,7 @@ import { glassPane } from "../ui/glass-pane";
 import { launchView } from "../ui/launch";
 import { createTile, type Tile } from "../ui/tile";
 import { stepVolume, volumeHud } from "../ui/volume-hud";
+import { screenSaver } from "../ui/saver";
 import { nightTimer } from "../ui/night";
 import { drawWallpaper } from "../ui/wallpaper";
 import { controlCenter } from "./control-center";
@@ -84,6 +85,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
         arranged: () => arrangeTiles(load("order", [])),
         arrange: () => setEditing(true),
         look,
+        screenSaver: () => saver.start(),
         backdrop(into) {
           const ctx = into.getContext("2d");
           if (!ctx) return;
@@ -149,7 +151,14 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   }
   look();
 
+  // Not over Live TV or another input, nor while an app is opening.
+  const saver = screenSaver(stage, () => {
+    const screen = opened();
+    return night.isOn() || (screen ? screen.appId !== platform.settingsId : launcher.isOpen());
+  });
+
   const night = nightTimer(stage, (at) => platform.sleepAt?.(at), () => {
+    saver.stop();
     control.close();
     opened()?.close();
   });
@@ -240,6 +249,8 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   }
 
   function onKey(key: Key): void {
+    if (saver.isOn()) return saver.stop();
+    saver.touch();
     if (night.isOn()) return night.wake();
     if (key === "volume-up" || key === "volume-down" || key === "mute") {
       return platform.volume && changeVolume(platform.volume, key);
@@ -293,7 +304,9 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   focus(0);
   platform.onKey(onKey);
   night.check();
+  saver.touch();
   platform.onResume(() => {
+    saver.stop();
     night.check();
     if (night.isOn()) return;
     const screen = opened();

@@ -25,6 +25,14 @@ the git-ignored `icons-local/` for the owner's own use. They belong to their own
 - **Autumn** wallpaper (`src/photos/autumn.jpg`, cropped and darkened) — Aaron Burden, CC0 1.0.
   https://commons.wikimedia.org/wiki/File:Aerial_view_of_a_forest_road_(Unsplash).jpg
 
+Screen saver (`src/photos/*.webp`, cropped, brightness changed):
+
+- `forest` — Aaron Burden, CC0 1.0; the same photo as Autumn.
+- `golden` — Aaron Burden, CC0 1.0. https://commons.wikimedia.org/wiki/File:Autumn_trees_near_asphalt_road_(Unsplash).jpg
+- `peaks` — Teddy Kelley, CC0 1.0. https://commons.wikimedia.org/wiki/File:MountainsWithStars.jpg
+- `lake` — Andrew Coelho, CC0 1.0. https://commons.wikimedia.org/wiki/File:Milky_Way_Lake_Mountains_(Unsplash).jpg
+- `river` — BLM Oregon & Washington, public domain. https://commons.wikimedia.org/wiki/File:Clackamas_Wild_%26_Scenic_River_(47952591306).jpg
+
 ## Code adapted
 
 - Liquid‑glass refraction math is informed by the MIT‑licensed

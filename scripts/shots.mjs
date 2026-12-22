@@ -90,11 +90,11 @@ async function walkHome() {
   same("Sleep Timer opens a list", await control(), "15 minutes");
   await shot("32-control-sleep");
   await press("ArrowDown", "Enter");
-  same("timer set", (await control()).includes("Sleeps at"), true);
+  same("timer set", (await control()).includes("Screen\u00a0Offat "), true);
   await press("Enter", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown");
   same("timer can be cancelled", await control(), "Cancel Timer");
   await press("Enter");
-  same("timer cancelled", [(await control()).includes("Sleep Timer"), await page.evaluate(() => localStorage["halo.sleep"])].join(), "true,0");
+  same("timer cancelled", [(await control()).endsWith("Screen\u00a0OffTimer"), await page.evaluate(() => localStorage["halo.sleep"])].join(), "true,0");
   await press("ArrowDown");
   same("below it", (await control()).endsWith("Arrange Apps"), true);
   await press("ArrowDown", "Enter");
@@ -117,14 +117,14 @@ async function walkHome() {
 
   // The sleep timer ends while Live TV is on.
   const night = () => page.$eval(".night", (n) => n.classList.contains("is-on"));
-  const comeBack = () => page.evaluate(() => (localStorage["halo.sleep"] = Date.now() + 700));
+  const comeBack = () => page.evaluate(() => (localStorage["halo.sleep"] = Date.now() + 4000));
   await comeBack();
   await page.reload();
   await page.waitForSelector(".tile.is-focused");
   same("awake until then", await night(), false);
   await press("Enter");
   await page.waitForSelector(".live.is-on");
-  await page.waitForSelector(".night.is-on", { timeout: 3000 });
+  await page.waitForSelector(".night.is-on", { timeout: 6000 });
   await wait(1700);
   same("Live TV is off", await page.$eval(".live", (n) => n.classList.contains("is-on")), false);
   await shot("38-night");
@@ -420,7 +420,7 @@ async function walkPretendTv() {
   const row = () => page.$eval(".menu-row.is-focused", (n) => n.textContent);
   await press("ArrowRight", "ArrowRight", "ArrowRight", "Enter");
   await page.waitForSelector(".settings.is-on");
-  await press("ArrowDown", "ArrowDown", "Enter");
+  await press("ArrowDown", "ArrowDown", "ArrowDown", "Enter");
   await wait(200);
   await press("Enter", "4", "4", "Enter");
   check("typed row", await row(), "44Channel 44Channel 44");
@@ -487,6 +487,12 @@ async function walkSettings() {
   check("motion", [await row(), await stage("is-solid"), await stage("is-calm")], "Reduce MotionOn,false,true");
   await press("Enter", "Backspace");
 
+  await press("ArrowDown", "Enter");
+  await shot("40-settings-saver");
+  await press("ArrowDown", "Enter");
+  check("screen saver off", [await row(), await saved("saver")], "Never✓,0");
+  await press("Backspace");
+
   await press("ArrowDown", "Enter", "ArrowDown", "Enter");
   check("Halo's own screens cannot be hidden", await page.$$eval(".menu-row", (n) => n.filter((r) => /^(Settings|Live TV|Inputs)/.test(r.textContent)).length), 0);
   await press("Enter");
@@ -527,6 +533,22 @@ async function walkSettings() {
   await shot("31-home-forest");
   await press("ArrowUp");
   await shot("35-control-forest");
+
+  // The screen saver: by itself, after a while.
+  const saver = () => page.$eval(".saver", (n) => [n.classList.contains("is-on"), n.querySelectorAll("img.is-on").length].join());
+  await press("Backspace");
+  await page.evaluate(() => (localStorage["halo.saver"] = "0.02"));
+  await press("ArrowLeft");
+  await page.waitForSelector(".saver.is-on img.is-on");
+  await wait(1500);
+  await shot("39-saver");
+  check("screen saver covers everything", await page.evaluate(() => [[5, 5], [1915, 1075]].every(([x, y]) => !!document.elementFromPoint(x, y).closest(".saver"))), true);
+  const before = await title();
+  await page.evaluate(() => (localStorage["halo.saver"] = "0"));
+  await press("Enter");
+  check("a button only ends it", [(await saver()).split(",")[0], await title() === before, await page.$eval(".launch", (n) => n.classList.contains("is-open"))], "false,true,false");
+  await wait(700);
+  check("and its pictures are let go", await saver(), "false,0");
 
   // A photo, from the start; the first tile is Home's own.
   await page.evaluate(() => localStorage.setItem("halo.wallpaper", '"Autumn"'));

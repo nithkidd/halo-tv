@@ -6,6 +6,7 @@ import type { AppInfo, Channel, Key, Platform, Tuner } from "../platform/types";
 import { el, toast } from "../ui/dom";
 import { menu, type Row } from "../ui/menu";
 import { paintFace } from "../ui/tile";
+import { SAVER_AFTER, saverAfter } from "../ui/saver";
 import { drawWallpaper, wallpaperReady, wallpapers } from "../ui/wallpaper";
 import type { Inside } from "./inside";
 
@@ -24,6 +25,7 @@ export interface HomeSettings {
   arrange(): void;
   /** Applies the saved wallpaper, glass and motion. */
   look(): void;
+  screenSaver(): void;
   /** Draws the wallpaper, darker, behind Settings. */
   backdrop(into: HTMLCanvasElement): void;
 }
@@ -116,6 +118,7 @@ export function mountSettings(stage: HTMLElement, platform: Platform, home: Home
   function main(): Row[] {
     const rows: Row[] = [
       { name: "Appearance", more: true, note: "The wallpaper, and how much glass and movement Halo uses.", press: () => push("Appearance", appearance) },
+      { name: "Screen Saver", value: after(saverAfter()), more: true, note: "Slowly moving pictures and the time, when nobody has pressed a button for a while.", press: () => push("Screen Saver", saverRows) },
       { name: "Home Screen", more: true, note: "Arrange your apps, and choose which ones to show.", press: () => push("Home Screen", homeScreen) },
     ];
     if (tuner) rows.push({ name: "Channels", more: true, note: "Change the order, names and favourites of your channels.", press: () => void channels(tuner) });
@@ -143,6 +146,23 @@ export function mountSettings(stage: HTMLElement, platform: Platform, home: Home
       { name: "Reduce Transparency", value: onOff(load("solid", false)), note: "Shows plain panels instead of glass.", press: flip("solid") },
       { name: "Reduce Motion", value: onOff(load("calm", false)), note: "Fades from one place to the next instead of moving. This is also the easiest on the TV.", press: flip("calm") },
     ];
+  }
+
+  const after = (minutes: number) => (minutes ? `After ${minutes} min` : "Never");
+
+  function saverRows(): Row[] {
+    const note = "Live TV and your other inputs are never interrupted.";
+    return [{ name: "Start Now", note: "Any button ends it.", press: () => home.screenSaver() } as Row].concat(
+      SAVER_AFTER.map((minutes) => ({
+        name: after(minutes),
+        value: minutes === saverAfter() ? "✓" : "",
+        note,
+        press() {
+          save("saver", minutes);
+          changed();
+        },
+      })),
+    );
   }
 
   const chosen = () => load("wallpaper", wallpapers[0]!.name);

@@ -111,3 +111,10 @@
 .night-note { position: absolute; top: 500px; width: 100%; text-align: center; color: #8a8a8e; font: 500 31px/40px var(--font); opacity: 0; }
 .night.is-on .night-note { animation: night-note 8s; }
 @keyframes night-note { 20%, 80% { opacity: 1; } }
+
+/* The screen saver: each picture is a layer that only moves and fades. */
+.saver { z-index: 8; width: 1920px; height: 1080px; overflow: hidden; background: #000; opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0.35s; }
+.saver.is-on { opacity: 1; visibility: visible; transition: opacity 1.2s; }
+.saver-slide { position: absolute; top: 0; left: 0; width: 2112px; height: 1188px; opacity: 0; will-change: transform, opacity; transition: transform 34s linear, opacity 2s; }
+.saver-slide.is-on { opacity: 1; }
+.saver-time { position: absolute; bottom: 60px; left: 80px; font: 600 96px/1 var(--font); text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45); }

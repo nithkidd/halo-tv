@@ -17,6 +17,8 @@ interface Saved {
   solid: boolean;
   /** Fades instead of movement. */
   calm: boolean;
+  /** Minutes until the screen saver; 0 is never. */
+  saver: number;
   /** When the sleep timer ends. */
   sleep: number;
   /** Home's apps as the TV last listed them. */
