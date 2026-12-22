@@ -28,6 +28,8 @@ export interface ControlCenter {
   isOpen(): boolean;
   open(): void;
   close(): void;
+  /** For another wallpaper. */
+  bake(backdrop: Backdrop): void;
   /** Shows the volume as it is now. */
   refresh(): void;
   onKey(key: Key): void;
@@ -195,6 +197,7 @@ export function controlCenter(
       stayOpen();
     },
     close,
+    bake: (next) => pane.bake(next),
     refresh() {
       showVolume();
       stayOpen();
