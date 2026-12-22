@@ -13,6 +13,16 @@ export interface Platform {
   tuner?: Tuner;
   /** Present when Halo can show the HDMI sockets itself. */
   inputs?: Inputs;
+  volume?: Volume;
+}
+
+export interface Volume {
+  /** `level` is 0 to 100. */
+  get(): { level: number; muted: boolean };
+  set(level: number): void;
+  mute(on: boolean): void;
+  /** Called when the volume buttons on the remote are used, for example. */
+  onChange(handler: () => void): void;
 }
 
 export interface Inputs {
@@ -81,6 +91,7 @@ export interface AppInfo {
 /** "hold" is a long press on OK; "ok" fires on release of a short one. */
 export type Key =
   | "up" | "down" | "left" | "right" | "ok" | "hold" | "back"
+  | "volume-up" | "volume-down" | "mute"
   | "channel-up" | "channel-down" | "channels" | "info"
   | Digit;
 export type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";

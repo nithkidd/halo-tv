@@ -1,7 +1,7 @@
 import { tvosArt } from "./icons";
 import { listenForKeys } from "./keys";
 import { mockInputs, mockTuner } from "./mock-tuner";
-import type { AppInfo, Platform } from "./types";
+import type { AppInfo, Platform, Volume } from "./types";
 
 // Apps a Samsung TV could have. The TV itself reports the real list.
 const names = [
@@ -45,6 +45,11 @@ const unknown: AppInfo = {
 
 const apps = names.map(app).concat(unknown);
 
+function mockVolume(): Volume {
+  const now = { level: 24, muted: false };
+  return { get: () => now, set: (level) => void (now.level = level), mute: (on) => void (now.muted = on), onChange() {} };
+}
+
 export const mockPlatform: Platform = {
   name: "mock",
   apps: (show) => show(apps),
@@ -52,5 +57,6 @@ export const mockPlatform: Platform = {
   onKey: listenForKeys,
   tuner: mockTuner("preview.livetv"),
   inputs: mockInputs("preview.inputs"),
+  volume: mockVolume(),
   onResume() {}, // nothing ever covers the preview; Back closes the fake app
 };

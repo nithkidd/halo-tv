@@ -4,6 +4,7 @@ import { tvosArt } from "./icons";
 import { listenForKeys } from "./keys";
 import { tizenInputs } from "./tizen-inputs";
 import { tizenTuner, type TunerApi } from "./tizen-tuner";
+import { tizenVolume, type AudioApi } from "./tizen-volume";
 import type { AppInfo, Platform } from "./types";
 
 interface TizenApp {
@@ -13,7 +14,7 @@ interface TizenApp {
   show: boolean;
 }
 
-export interface TizenApi extends TunerApi {
+export interface TizenApi extends TunerApi, AudioApi {
   application: {
     getAppsInfo(ok: (apps: TizenApp[]) => void, fail: (e: Error) => void): void;
     getCurrentApplication(): { appInfo: { id: string } };
@@ -22,9 +23,6 @@ export interface TizenApi extends TunerApi {
   };
   ApplicationControl: new (operation: string, uri: null, mime: null, category: null, data: object[]) => object;
   ApplicationControlData: new (key: string, value: string[]) => object;
-  tvinputdevice: {
-    registerKeyBatch(names: string[], ok: () => void, fail: (e: Error) => void): void;
-  };
 }
 
 // Samsung's TV viewer, which it may not list among the apps.
@@ -89,6 +87,7 @@ export function tizenPlatform(tizen: TizenApi): Platform {
       listenForKeys(handler);
     },
     tuner: tizenTuner(tizen, LIVE_TV),
+    volume: tizenVolume(tizen),
     inputs: tizenInputs(tizen, INPUTS, () => tellWatcher("opened", [INPUTS])),
     onResume(handler) {
       document.addEventListener("visibilitychange", () => {

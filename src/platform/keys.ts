@@ -4,7 +4,7 @@ const HOLD_MS = 550;
 
 // Samsung's remote sends the same codes as a keyboard for arrows and Enter;
 // Back is 10009. On a laptop: Backspace or Escape for Back, Page Up/Down for
-// CH, G for the channel list and I for Info.
+// CH, G for the channel list, I for Info, + and - for volume and M for mute.
 const codes: Record<number, Key> = {
   37: "left",
   38: "up",
@@ -21,6 +21,12 @@ const codes: Record<number, Key> = {
   458: "channels", // the Guide button
   10073: "channels", // pressing the CH button in
   71: "channels",
+  447: "volume-up",
+  187: "volume-up",
+  448: "volume-down",
+  189: "volume-down",
+  449: "mute",
+  77: "mute",
   457: "info",
   73: "info",
 };
