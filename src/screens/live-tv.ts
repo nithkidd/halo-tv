@@ -176,7 +176,7 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
   return {
     appId: tuner.appId,
     isOpen: () => open,
-    async open() {
+    async open(target) {
       open = true;
       clearTimeout(stopTimer);
       await painted(); // asking the TV for its channels holds everything up, so get moving first
@@ -187,6 +187,7 @@ export function mountLiveTv(stage: HTMLElement, tuner: Tuner, onClose: () => voi
         throw e;
       }
       if (!open) return; // Back was pressed meanwhile
+      live.current = live.channels.find((c) => c.id === target) || live.current;
       tune(live.current, 0); // the picture needs most of a second, so before anything else
       clearTimeout(coverTimer);
       clearTimeout(revealTimer);

@@ -13,17 +13,24 @@
 .control-time { font: var(--title-1); font-size: 84px; line-height: 92px; letter-spacing: -2px; padding-left: 8px; }
 .control-date { padding-left: 12px; }
 
-.control-volume, .control-button {
-  display: flex;
-  align-items: center;
-  height: 96px;
-  padding: 0 28px;
-  border-radius: 40px;
-  background: rgba(16, 18, 44, 0.34);
-}
-.control-volume { margin-top: 32px; }
-.control-button { margin-top: 16px; }
-.control-volume.is-focused, .control-button.is-focused { background: #fff; color: #111; }
+.control-tabs { display: flex; margin: 22px 0 18px; }
+.control-tab { width: 104px; height: 68px; margin-right: 12px; padding: 14px 32px; border-radius: 34px; }
+.control-tab svg { display: block; width: 40px; height: 40px; fill: currentColor; }
+.control-tab.is-on { background: rgba(255, 255, 255, 0.24); }
+.control-page { display: none; }
+.control-page.is-on { display: block; }
+
+.control-volume, .control-button, .control-channel { border-radius: 40px; background: rgba(16, 18, 44, 0.34); }
+.control-volume, .control-channel { display: flex; align-items: center; height: 88px; padding: 0 28px; }
+.control-grid { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.control-button { width: 220px; height: 138px; margin-top: 16px; padding: 22px 26px; }
+.control-button .control-name { margin-top: 12px; font: 600 25px/36px var(--font); white-space: nowrap; }
+.control-button.is-active .control-icon { color: #ff9f0a; }
+.control-channel { height: 88px; margin-bottom: 12px; padding: 0 18px; }
+.control-channel .logo-card { width: 110px; height: 66px; margin-right: 24px; border-radius: 22px; }
+.control-channel .logo-name { font-size: 15px; line-height: 18px; }
+.control-empty { padding: 60px 12px; }
+.control .is-focused { background: #fff; color: #111; }
 .control-icon { flex: none; width: 44px; height: 44px; margin-right: 24px; }
 .control-icon svg { display: block; width: 44px; height: 44px; fill: currentColor; }
 .control-track { flex: 1; height: 12px; border-radius: 6px; overflow: hidden; background: rgba(255, 255, 255, 0.24); }

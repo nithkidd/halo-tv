@@ -68,11 +68,12 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   const control = controlCenter(
     stage,
     clear,
-    platform.volume,
+    platform,
     {
-      inputs: platform.inputs && (() => openByName("Inputs")),
-      settings: has("Settings") ? () => openByName("Settings") : undefined,
+      inputs: platform.inputs && (() => openTile((a) => a.id === platform.inputs?.appId)),
+      settings: has("Settings") ? () => openTile((a) => a.name === "Settings") : undefined,
       arrange: () => setEditing(true),
+      channel: (id) => openTile((a) => a.id === platform.tuner?.appId, id),
     },
     (open) => {
       stage.classList.toggle("is-control", open);
@@ -138,7 +139,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     if (!on) save("order", tiles.map((t) => t.app.id));
   }
 
-  function launch(): void {
+  function launch(target?: string): void {
     const tile = tiles[focused];
     if (!tile) return;
     launcher.open(tile.app, corner(tile));
@@ -149,14 +150,14 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     };
     const own = inside.find((s) => s.appId === tile.app.id);
     // At once: other apps take long enough to start.
-    (own ? own.open() : platform.launch(tile.app.id)).catch(failed);
+    (own ? own.open(target) : platform.launch(tile.app.id)).catch(failed);
   }
 
-  function openByName(name: string): void {
-    const index = tiles.findIndex((t) => t.app.name === name);
-    if (index < 0) return toast(stage, `${name} is not on this TV`);
+  function openTile(is: (app: AppInfo) => boolean, target?: string): void {
+    const index = tiles.findIndex((t) => is(t.app));
+    if (index < 0) return;
     focus(index);
-    launch();
+    launch(target);
   }
 
   function changeVolume(volume: Volume, key: Key): void {
