@@ -28,6 +28,7 @@ html, body {
 }
 
 .toast {
+  z-index: 10;
   position: absolute;
   bottom: var(--safe-y);
   left: 50%;

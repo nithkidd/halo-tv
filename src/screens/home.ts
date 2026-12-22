@@ -9,6 +9,7 @@ import { glassPane } from "../ui/glass-pane";
 import { launchView } from "../ui/launch";
 import { createTile, type Tile } from "../ui/tile";
 import { drawWallpaper } from "../ui/wallpaper";
+import { mountLiveTv } from "./live-tv";
 
 const COLUMN = 300; // 260 px tile + 40 px gap
 const DOCK: Rect = { x: 40, y: 782, width: 1840, height: 230 };
@@ -47,6 +48,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   tiles.forEach((t) => scroller.append(t.node));
   stage.append(clock.node);
   const launcher = launchView(stage);
+  const liveTv = platform.tuner && mountLiveTv(stage, platform.tuner, () => launcher.close());
 
   let focused = 0;
   let editing = false;
@@ -102,7 +104,8 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
     if (!tile) return;
     launcher.open(tile.app, { x: tile.x.value, y: tile.y.value - scroll.value });
     launchTimer = window.setTimeout(() => {
-      platform.launch(tile.app.id).catch((e) => {
+      const opened = liveTv && tile.app.id === platform.tuner?.appId ? liveTv.open() : platform.launch(tile.app.id);
+      opened.catch((e) => {
         console.error("Launch failed", tile.app.id, e);
         launcher.close();
         toast(stage, `${tile.app.name} couldn’t be opened`);
@@ -111,6 +114,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   }
 
   function onKey(key: Key): void {
+    if (liveTv?.isOpen()) return liveTv.onKey(key);
     if (launcher.isOpen()) {
       if (key === "back") {
         clearTimeout(launchTimer);
