@@ -25,3 +25,7 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+
+# your own copies of SF Pro / New York (see fonts-local/README.md)
+fonts-local/*
+!fonts-local/README.md
