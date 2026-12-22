@@ -18,22 +18,40 @@ export interface Backdrop {
   frosted: HTMLCanvasElement;
 }
 
+const SCREEN = { width: 1920, height: 1080 };
 const BEZEL = 30; // width of the bending rim
 const BEND = 46; // how far the outermost pixels reach inward
 const LIGHT = { x: -0.45, y: -0.89 }; // from the upper left
 const TINT = 0.13;
 
-export function makeBackdrop(wallpaper: HTMLCanvasElement): Backdrop {
-  return { sharp: blurred(wallpaper, 3, 1.15), frosted: blurred(wallpaper, 26, 1.5) };
+/** `source` may be smaller than the screen. Give both canvases back with `release`. */
+export function makeBackdrop(source: HTMLCanvasElement): Backdrop {
+  return { sharp: blurred(source, 3, 1.15, 1), frosted: enlarged(blurred(source, 26, 1.5, 0.25)) };
 }
 
-export function blurred(source: HTMLCanvasElement, radius: number, saturation = 1): HTMLCanvasElement {
-  const { canvas, ctx } = newCanvas(source.width, source.height);
-  ctx.filter = `blur(${radius}px) saturate(${saturation})`;
+/**
+ * A blurred copy of a full-screen picture. `radius` is in screen pixels; `scale` makes the
+ * copy smaller, which a strong blur hides and which saves the TV most of the work.
+ */
+export function blurred(source: HTMLCanvasElement, radius: number, saturation: number, scale: number): HTMLCanvasElement {
+  const { canvas, ctx } = newCanvas(SCREEN.width * scale, SCREEN.height * scale);
+  ctx.filter = `blur(${radius * scale}px) saturate(${saturation})`;
   // Overdraw so the blur does not pull in transparent pixels at the screen edge.
-  const m = radius * 2;
-  ctx.drawImage(source, -m, -m, source.width + 2 * m, source.height + 2 * m);
+  const m = radius * 2 * scale;
+  ctx.drawImage(source, -m, -m, canvas.width + 2 * m, canvas.height + 2 * m);
   return canvas;
+}
+
+function enlarged(source: HTMLCanvasElement): HTMLCanvasElement {
+  const { canvas, ctx } = newCanvas(SCREEN.width, SCREEN.height);
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  release(source);
+  return canvas;
+}
+
+/** A full-screen canvas takes 8 MB until it is emptied. */
+export function release(...canvases: HTMLCanvasElement[]): void {
+  canvases.forEach((c) => (c.width = c.height = 0));
 }
 
 /**

@@ -28,8 +28,9 @@ export function launchView(stage: HTMLElement): LaunchView {
     const sx = mix(WIDTH / 1920, 1, p);
     const sy = mix(HEIGHT / 1080, 1, p);
     node.style.transform = `translate(${mix(origin.x, 0, p)}px, ${mix(origin.y, 0, p)}px) scale(${sx}, ${sy})`;
-    const radius = RADIUS * Math.min(1, (1 - p) * 8); // divided by the scale to stay round
-    node.style.borderRadius = `${radius / sx}px / ${radius / sy}px`;
+    // Divided by the scale to stay as round as the tile. One radius for both directions,
+    // on a box that paints nothing itself: the graphics chip can clip that without a repaint.
+    node.style.borderRadius = `${(RADIUS * Math.min(1, (1 - p) * 8)) / Math.sqrt(sx * sy)}px`;
     if (glyph) {
       // Undo the uneven scaling above, so the icon fills the width undistorted.
       const zoom = mix(TILE.glyph, 1, p);
@@ -45,7 +46,7 @@ export function launchView(stage: HTMLElement): LaunchView {
     open(app, from) {
       origin = { x: from.x - (WIDTH - TILE.width) / 2, y: from.y - (HEIGHT - TILE.height) / 2 };
       node.innerHTML = "";
-      glyph = paintFace(node, app);
+      glyph = paintFace(el("launch-face", node), app);
       node.style.display = "block";
       progress.target = 1;
       run();

@@ -1,3 +1,4 @@
+import { newCanvas } from "../engine/glass";
 import { animate } from "../engine/motion";
 import { Spring } from "../engine/spring";
 import type { AppInfo, Key } from "../platform/types";
@@ -91,13 +92,20 @@ export function paintFace(parent: HTMLElement, app: AppInfo): HTMLElement {
   } else if (app.icon) {
     // Give it the tvOS shape: its own icon, over a blurred copy filling the tile.
     glyph.classList.add("is-adapted");
-    const fill = glyph.appendChild(new Image());
-    const img = glyph.appendChild(new Image());
+    const { canvas, ctx } = newCanvas(91, 70); // stretched; a blur needs no more
+    const img = new Image();
+    glyph.append(canvas, img);
+    img.onload = () => {
+      const fit = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
+      const [w, h] = [img.naturalWidth * fit, img.naturalHeight * fit];
+      ctx.filter = "blur(6.5px) saturate(1.3) brightness(0.8)";
+      ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    };
     img.onerror = () => {
       glyph.classList.remove("is-adapted");
       letter();
     };
-    fill.src = img.src = app.icon;
+    img.src = app.icon;
   } else {
     letter();
   }

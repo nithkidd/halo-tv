@@ -1,9 +1,11 @@
 /* The bitmaps already hold refraction, blur, tint and rim light (engine/glass.ts). */
 .glass {
   position: absolute;
+  will-change: opacity;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22);
 }
 .glass canvas {
+  will-change: opacity;
   position: absolute;
   top: 0;
   left: 0;
