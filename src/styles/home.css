@@ -139,4 +139,7 @@
   display: none;
   will-change: transform;
 }
-.launch .tile-glyph b { font-size: 260px; }
+/* The tile's own layout at 1080 px high; ui/launch.ts scales it. */
+.launch .tile-glyph { left: 60px; width: 1800px; }
+.launch .tile-glyph b { font-size: 498px; }
+.launch .is-adapted img:first-child { filter: blur(120px) saturate(1.3) brightness(0.8); }

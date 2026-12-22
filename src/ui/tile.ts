@@ -3,7 +3,8 @@ import { Spring } from "../engine/spring";
 import type { AppInfo, Key } from "../platform/types";
 import { el } from "./dom";
 
-const FOCUS_SCALE = 1.16;
+/** Size of a tile at rest, and how much focus adds to it and to its icon. */
+export const TILE = { width: 260, height: 156, radius: 26, focus: 1.16, glyph: 1.05 };
 const KICK = 95; // degrees per second given to the tilt by a button press
 
 export interface Tile {
@@ -32,12 +33,12 @@ export function createTile(app: AppInfo): Tile {
   const tiltY = new Spring(0, 0.5, 0.55);
 
   const run = animate([x, y, lift, tiltX, tiltY], () => {
-    const scale = 1 + (FOCUS_SCALE - 1) * lift.value;
+    const scale = 1 + (TILE.focus - 1) * lift.value;
     node.style.transform =
       `translate3d(${x.value}px, ${y.value}px, 0) perspective(900px) ` +
       `rotateX(${tiltX.value}deg) rotateY(${tiltY.value}deg) scale(${scale})`;
     // The glyph floats above the background, so it shifts further than the tile.
-    glyph.style.transform = `translate(${tiltY.value * 1.1}px, ${-tiltX.value * 1.1}px) scale(${1 + 0.05 * lift.value})`;
+    glyph.style.transform = `translate(${tiltY.value * 1.1}px, ${-tiltX.value * 1.1}px) scale(${1 + (TILE.glyph - 1) * lift.value})`;
     sheen.style.transform = `translate(${-tiltY.value * 9}px, ${-45 + tiltX.value * 7}px)`;
     const shown = Math.min(1, Math.max(0, lift.value));
     sheen.style.opacity = String(shown);

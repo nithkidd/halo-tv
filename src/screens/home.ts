@@ -102,7 +102,7 @@ export function mountHome(stage: HTMLElement, platform: Platform, apps: AppInfo[
   function launch(): void {
     const tile = tiles[focused];
     if (!tile) return;
-    launcher.open(tile.app, { x: tile.x.value, y: tile.y.value - scroll.value });
+    launcher.open(tile.app, { x: tile.x.target, y: tile.y.target - scroll.target });
     launchTimer = window.setTimeout(() => {
       const opened = liveTv && tile.app.id === platform.tuner?.appId ? liveTv.open() : platform.launch(tile.app.id);
       opened.catch((e) => {
