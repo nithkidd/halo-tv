@@ -3,7 +3,7 @@
   {"id": "mytv", "name": "MyTV", "color": "#1287c4", "about": "Khmer youth shows and music", "logo": "https://mytv.com.kh/wp-content/uploads/2021/08/cropped-logo-270x270.png"},
   {"id": "cnc", "name": "CNC", "color": "#c22a2f", "about": "Cambodian news, day and night", "logo": "https://mytv.com.kh/wp-content/uploads/2025/07/cncsports_logo-300x177.png", "keepTop": 0.72},
   {"id": "hangmeas", "name": "Hang Meas HDTV", "color": "#e2571e", "about": "Khmer music, singing contests and drama", "logo": "https://i.imgur.com/P8oOR8I.png", "keepTop": 0.65},
-  {"id": "rasmeyhangmeas", "name": "Rasmey Hang Meas HDTV", "color": "#d98a12", "about": "Khmer music, shows and drama", "logo": "https://i.imgur.com/P8oOR8I.png"},
+  {"id": "rasmeyhangmeas", "name": "Rasmey Hang Meas HDTV", "color": "#d98a12", "about": "Khmer music, shows and drama", "logo": "https://i.imgur.com/EcqEMMg.png"},
   {"id": "ppctv", "name": "PPCTV", "color": "#5a9c2c", "about": "Phnom Penh cable TV's own channel", "logo": "https://www.ppctv.com.kh/assets/img/ppctv_logo.png"},
   {"id": "btvnews", "name": "BTV News", "color": "#8e0b12", "about": "Cambodian news", "logo": "https://news.btv.com.kh/image/logo.png"},
   {"id": "bayontv", "name": "Bayon TV", "color": "#b5892b", "about": "Khmer drama, news and boxing", "logo": "https://i.imgur.com/Gry2KEN.jpg"},
@@ -46,7 +46,7 @@
   {"id": "vtv3", "name": "VTV3", "color": "#0f3fa0", "about": "Vietnamese shows and sport", "logo": "https://i.imgur.com/4lJG1fu.png"},
   {"id": "axn", "name": "AXN", "color": "#15161a", "about": "Action and crime series", "logo": "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/hong-kong/axn-hk.png", "card": "#15161a"},
   {"id": "beinsports", "name": "beIN SPORTS", "color": "#5c2d91", "about": "Live football and world sport", "logo": "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/international/beinsports/old/stacked/bein-sports-int.png"},
-  {"id": "astropremierleague", "name": "Astro Premier League", "color": "#c9107a", "about": "English Premier League football", "logo": "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/malaysia/astro-premier-league-my.png"},
+  {"id": "astropremierleague2", "name": "Astro Premier League 2", "color": "#c9107a", "about": "English Premier League football", "logo": "https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/malaysia/astro-premier-league-2-my.png"},
   {"id": "ftv", "name": "FTV 民視", "color": "#123f94", "about": "Taiwanese drama and news", "logo": "https://i.imgur.com/q8ahtbT.png"},
   {"id": "chinatelevision", "name": "CTV 中視", "color": "#0b5cab", "about": "Taiwanese drama and shows", "logo": "https://i.imgur.com/7W6d5pM.png"},
   {"id": "abcaustralia", "name": "ABC Australia", "color": "#0b0b0f", "about": "Australian news, drama and shows", "logo": "https://i.imgur.com/qQ33TVM.png", "card": "#0b0b0f"},
@@ -77,5 +77,9 @@
   {"id": "freshnews", "name": "Fresh News", "color": "#1f56b5", "about": "Cambodian news", "logo": "https://i.imgur.com/bV6sawt.png"},
   {"id": "globaltrekker", "name": "Global Trekker", "color": "#22163a", "about": "Travel and culture", "logo": "https://i.imgur.com/5nlmJIw.png", "card": "#22163a"},
   {"id": "globalnewstw", "name": "Global News 寰宇新聞", "color": "#b01217", "about": "Taiwanese news, in Mandarin", "logo": "https://yt3.googleusercontent.com/N017-8I-vc4i_gbztqHFzM9Bap8EWKmsfPBu0HBWM6O4zGX1HBFn5DdLuWcwQLlPQ7F4ej8Mlw=s512-c-k-c0x00ffffff-no-rj"},
-  {"id": "skynetx", "name": "Skynet X", "color": "#b3131b", "about": "Shows and wrestling from Myanmar's Skynet"}
+  {"id": "skynetx", "name": "Skynet X", "color": "#b3131b", "about": "Shows and wrestling from Myanmar's Skynet"},
+  {"id": "moitv", "name": "MOI TV", "color": "#a8741a", "about": "News from Cambodia's Interior Ministry", "logo": "https://i.imgur.com/fbI2ybo.png"},
+  {"id": "hangmeasnow", "name": "Hang Meas Now", "color": "#c8202b", "about": "Khmer news and live shows"},
+  {"id": "akctv", "name": "AKCTV HD", "color": "#7a2a8a", "about": "Shows from Angkor Cable TV"},
+  {"id": "tv21", "name": "TV 21", "color": "#b3202a", "about": "Chinese drama"}
 ]
