@@ -17,6 +17,7 @@
     "check": "npm run typecheck && npm run check:css && npm test",
     "test": "node --test \"test/*.test.ts\"",
     "tv": "npm run build:tv && node scripts/deploy.mjs",
+    "restore": "node scripts/restore.mjs",
     "probe": "node scripts/probe.mjs",
     "shots": "node scripts/build.mjs --target=shots && node scripts/shots.mjs"
   },
