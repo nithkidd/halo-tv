@@ -139,7 +139,6 @@ function look() {
   visible(HALO, function (halo) {
     var front = watch.front();
     if (halo !== false || !watch.blind()) return lookAtFront();
-    noteChanges();
     // The app in front does not say that it is there, but one of the buttons still leads to Halo.
     anyVisible(watch.buttons(), function (id) {
       if (!id) return lookAtFront();
@@ -152,18 +151,6 @@ function look() {
       visible(front, function (app) { decide(halo, app); });
     }
   });
-}
-
-// On trial: this Samsung program seems to run for a moment whenever the screen changes. If so
-// it could tell when an app that never reports itself was left. For now it is only noted.
-var CHANGES = "com.samsung.tv.bixby-context-client";
-var changing = false;
-function noteChanges() {
-  tizen.application.getAppsContext(function (contexts) {
-    var is = contexts.some(function (c) { return c.appId === CHANGES; });
-    if (is && !changing) note("screen changed?");
-    changing = is;
-  }, function () {});
 }
 
 function decide(halo, app) {
