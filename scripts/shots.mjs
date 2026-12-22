@@ -81,12 +81,62 @@ async function walkHome() {
   const order = await page.evaluate(() => JSON.parse(localStorage.getItem("halo.order")));
   if (order[9] !== "preview.samsungtvplus") errors.push("new order was not saved: " + order);
 
+  // Where the app grows out of its tile, and where it shrinks back into it, the two
+  // must line up; otherwise a second, smaller tile shows inside the real one.
+  const watch = () => page.evaluate(() => {
+    const box = (selector) => {
+      const r = document.querySelector(selector).getBoundingClientRect();
+      return [r.left, r.top, r.right, r.bottom];
+    };
+    const off = (a, b) => Math.max(...box(a).map((v, i) => Math.abs(v - box(b)[i])));
+    const view = document.querySelector(".launch");
+    const until = performance.now() + 1100;
+    window.seen = [];
+    requestAnimationFrame(function look() {
+      if (getComputedStyle(view).display !== "none") {
+        window.seen.push({
+          opacity: Number(view.style.opacity),
+          face: off(".launch", ".tile.is-focused .tile-face"),
+          icon: off(".launch .tile-glyph svg", ".tile.is-focused .tile-glyph svg"),
+        });
+      }
+      if (performance.now() < until) requestAnimationFrame(look);
+    });
+  });
+  const aligned = async (what) => {
+    const frames = await page.evaluate("window.seen");
+    const nearest = frames.reduce((a, b) => (b.face < a.face ? b : a));
+    const numbers = `${frames.length} frames, nearest is off by ${nearest.face.toFixed(1)} px, icon ${nearest.icon.toFixed(1)} px, opacity ${nearest.opacity.toFixed(2)}`;
+    console.log(`${what}: ${numbers}`);
+    return nearest;
+  };
+
+  await watch();
   await press("Enter");
-  await wait(110);
+  await wait(50);
   await page.screenshot({ path: join(out, "5-launching.png") });
   await shot("6-open");
+  await aligned("Opening");
+  await watch();
   await press("Backspace");
   await wait(1200);
+  const landing = await aligned("Closing");
+  if (landing.face > 2 || landing.icon > 2 || landing.opacity > 0.1) errors.push("closing app does not land on its tile");
+
+  // At the very start of the spring, i.e. exactly on the tile, opaque for the picture.
+  await page.evaluate(() => {
+    const view = document.querySelector(".launch");
+    view.style.display = "block";
+    view.style.opacity = "1";
+  });
+  const start = await page.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const [v, t] = [r(".launch"), r(".tile.is-focused .tile-face")];
+    return Math.max(Math.abs(v.left - t.left), Math.abs(v.top - t.top), Math.abs(v.width - t.width), Math.abs(v.height - t.height));
+  });
+  if (start > 1) errors.push(`opening app starts ${start} px off its tile`);
+  await page.screenshot({ path: join(out, "14-on-tile.png") });
+  await page.evaluate(() => (document.querySelector(".launch").style.display = "none"));
   if (await page.$eval(".launch", (n) => getComputedStyle(n).display !== "none")) errors.push("launch view did not close");
   await press("Backspace");
   await expect("Live TV");
