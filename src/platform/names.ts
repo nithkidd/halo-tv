@@ -29,9 +29,19 @@ const sentOn: Record<string, number> = {};
 const firstName = (id: string) => __MY_CHANNELS__[sentOn[id]!];
 
 function withName(id: string, nameId?: string): Channel {
-  const number = __MY_ORDER__.indexOf(sentOn[id]!) + 1 || sentOn[id]!;
+  const station = sentOn[id]!;
+  const number = load("numbers", {})[station] || __MY_ORDER__.indexOf(station) + 1 || station;
   const match = known.find((k) => k.id === nameId);
   return { id, number, name: sentNames[id] || `Channel ${number}`, color: "#4a4f5c", ...(match && look(match)) };
+}
+
+/** Gives the channels, sorted by number, the same numbers in another order; or their first ones back. */
+export function arrange(list: Channel[], order?: Channel[]): void {
+  const numbers: Record<string, number> = {};
+  order?.forEach((c, i) => (numbers[sentOn[c.id]!] = list[i]!.number));
+  save("numbers", numbers);
+  list.forEach((c) => Object.assign(c, withName(c.id, load("names", {})[c.id] || firstName(c.id))));
+  list.sort((a, b) => a.number - b.number);
 }
 
 /** What a renamed channel was called before. */

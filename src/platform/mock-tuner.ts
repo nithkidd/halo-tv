@@ -31,6 +31,9 @@ function programmes(channelId: string, from: number, to: number): Programme[] {
   return found;
 }
 
+/** Its first place in the list. */
+const rank = (c: Channel) => known.findIndex((k) => k.id === c.id) + 1 || channels.length;
+
 /** A drifting landscape in the channel's own hue. */
 export function mockTuner(appId: string): Tuner {
   const picture = el("mock-picture");
@@ -52,6 +55,12 @@ export function mockTuner(appId: string): Tuner {
     current: () => undefined,
     stop() {},
     names: known,
+    arrange(order) {
+      const numbers = channels.map((c) => c.number);
+      const next = order || channels.slice().sort((a, b) => rank(a) - rank(b));
+      next.forEach((c, i) => (c.number = numbers[i]!));
+      channels.sort((a, b) => a.number - b.number);
+    },
     rename: (channel, name) => void Object.assign(channel, look(name || known.find((k) => k.id === channel.id) || channel)),
     original: (channel) => known.find((k) => k.id === channel.id && k.name !== channel.name),
   };

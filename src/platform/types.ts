@@ -14,6 +14,10 @@ export interface Platform {
   /** Present when Halo can show the HDMI sockets itself. */
   inputs?: Inputs;
   volume?: Volume;
+  /** The TV's own settings app; its tile opens Halo's instead. */
+  readonly settingsId: string;
+  /** What there is to say about this TV, as label and value. */
+  about(): Promise<[string, string][]>;
 }
 
 export interface Volume {
@@ -47,7 +51,7 @@ export interface Tuner {
   readonly appId: string;
   /** Shows the picture; Live TV places and scales it. */
   readonly picture: HTMLElement;
-  /** Sorted by number. */
+  /** Sorted by number. Always the same list, which `rename` and `arrange` change. */
   channels(): Promise<Channel[]>;
   /** What is on between two times (ms), in order. Empty if the station does not say. */
   programmes(channelId: string, from: number, to: number): Programme[];
@@ -61,6 +65,8 @@ export interface Tuner {
   rename?(channel: Channel, name?: Channel): void;
   /** What a renamed channel was called before; nothing if it was not renamed. */
   original?(channel: Channel): Channel | undefined;
+  /** Numbers the channels in this order, or as they were at first. */
+  arrange(order?: Channel[]): void;
 }
 
 export interface Channel {

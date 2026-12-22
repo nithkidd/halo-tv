@@ -17,9 +17,12 @@ interface TizenApp {
 export interface TizenApi extends TunerApi, AudioApi {
   application: {
     getAppsInfo(ok: (apps: TizenApp[]) => void, fail: (e: Error) => void): void;
-    getCurrentApplication(): { appInfo: { id: string } };
+    getCurrentApplication(): { appInfo: { id: string; version?: string } };
     launch(id: string, ok: () => void, fail: (e: Error) => void): void;
     launchAppControl(request: object, id: string, ok: () => void, fail: (e: Error) => void): void;
+  };
+  systeminfo: TunerApi["systeminfo"] & {
+    getPropertyValue(name: "BUILD", ok: (build: { model?: string; buildVersion?: string }) => void, fail: (e: Error) => void): void;
   };
   ApplicationControl: new (operation: string, uri: null, mime: null, category: null, data: object[]) => object;
   ApplicationControlData: new (key: string, value: string[]) => object;
@@ -28,6 +31,7 @@ export interface TizenApi extends TunerApi, AudioApi {
 // Samsung's TV viewer, which it may not list among the apps.
 const LIVE_TV = "org.tizen.tv-viewer";
 const WATCHER = "HaloWatch1.Service"; // in watcher/, a separate app that need not be there
+const SETTINGS = "com.samsung.tv.coba.setting";
 const INPUTS = "halo.inputs"; // our own screen
 const IDLE_MS = 30_000;
 const liveTv: AppInfo = { id: LIVE_TV, name: "Live TV", colors: colorsFor(LIVE_TV), ...tvosArt(LIVE_TV, "Live TV") };
@@ -88,6 +92,21 @@ export function tizenPlatform(tizen: TizenApi): Platform {
     },
     tuner: tizenTuner(tizen, LIVE_TV),
     volume: tizenVolume(tizen),
+    settingsId: SETTINGS,
+    about: () =>
+      new Promise((resolve) => {
+        const rows: [string, string][] = [["Halo", tizen.application.getCurrentApplication().appInfo.version || ""]];
+        const system = /Tizen (\d+\.\d+)/.exec(navigator.userAgent);
+        const done = (model = "", software = "") => {
+          rows.push(["TV", model], ["Software", software], ["Tizen", system ? system[1]! : ""]);
+          resolve(rows.filter((r) => r[1]));
+        };
+        try {
+          tizen.systeminfo.getPropertyValue("BUILD", (b) => done(b.model, b.buildVersion), () => done());
+        } catch {
+          done();
+        }
+      }),
     inputs: tizenInputs(tizen, INPUTS, () => tellWatcher("opened", [INPUTS])),
     onResume(handler) {
       document.addEventListener("visibilitychange", () => {

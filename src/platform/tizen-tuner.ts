@@ -1,7 +1,7 @@
 import { el } from "../ui/dom";
-import { known, named, original, rename } from "./names";
+import { arrange, known, named, original, rename } from "./names";
 import { FULL, useAerial, type SourceApi } from "./tizen-inputs";
-import type { Tuner } from "./types";
+import type { Channel, Tuner } from "./types";
 
 interface TizenChannel {
   major: number;
@@ -29,13 +29,16 @@ export function tizenTuner(tv: TunerApi, appId: string): Tuner {
   const showPicture = () =>
     new Promise<void>((resolve, reject) => tv.tvwindow.show(() => resolve(), reject, FULL, "MAIN", "BEHIND"));
 
+  let channels: Channel[] = [];
+
   return {
     appId,
     picture: el("tv-picture"),
     channels: () =>
       new Promise((resolve, reject) => {
+        if (channels.length) return resolve(channels);
         const done = (list: TizenChannel[]) =>
-          resolve(named(list.map((c) => ({ id: idOf(c), major: c.major, ptc: c.ptc, sent: c.channelName }))).sort((a, b) => a.number - b.number));
+          resolve(channels = named(list.map((c) => ({ id: idOf(c), major: c.major, ptc: c.ptc, sent: c.channelName }))).sort((a, b) => a.number - b.number));
         tv.tvchannel.getChannelList(done, reject, "ALL", 0, MOST);
       }),
     // The cable's channels are analogue, which carry no programme information.
@@ -62,5 +65,6 @@ export function tizenTuner(tv: TunerApi, appId: string): Tuner {
     names: known,
     rename,
     original,
+    arrange: (order) => arrange(channels, order),
   };
 }

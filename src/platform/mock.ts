@@ -58,5 +58,7 @@ export const mockPlatform: Platform = {
   tuner: mockTuner("preview.livetv"),
   inputs: mockInputs("preview.inputs"),
   volume: mockVolume(),
+  settingsId: "preview.settings",
+  about: () => Promise.resolve([["Halo", "Preview"], ["TV", "Your laptop"]]),
   onResume() {}, // nothing ever covers the preview; Back closes the fake app
 };

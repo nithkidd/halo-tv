@@ -7,6 +7,16 @@ interface Saved {
   recent: string[];
   /** Channel id to a name's id in channels.json. */
   names: Record<string, string>;
+  /** Station number (see stations.ts) to the number shown, once the owner has moved a channel. */
+  numbers: Record<string, number>;
+  /** Ids of apps kept off Home. */
+  hidden: string[];
+  /** A name in ui/wallpaper.ts. */
+  wallpaper: string;
+  /** Plain panels instead of glass. */
+  solid: boolean;
+  /** Fades instead of movement. */
+  calm: boolean;
   /** Home's apps as the TV last listed them. */
   apps: { id: string; name: string; iconPath: string; show: boolean }[];
 }
